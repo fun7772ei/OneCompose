@@ -1,0 +1,184 @@
+# 公開 API リファレンス (`io.github.fun7772ei.onecompose`)
+
+OneCompose はすべて **State-hoisted 設計** です。データの永続化、権限要求、通信、Navigation はホストアプリ側で管理し、各 Composable には現在の状態と変更コールバックのみを渡します。
+
+---
+
+## 1. `theme` パッケージ
+
+### `OneTheme`
+
+```kotlin
+@Composable
+fun OneTheme(
+    darkTheme: Boolean = isSystemInDarkTheme(),
+    dynamicColor: Boolean = false,
+    fonts: OneFonts = OneFonts(),
+    colors: OneColors? = null,
+    shapes: OneShapes = OneShapes(),
+    dimens: OneDimens = OneDimens(),
+    content: @Composable () -> Unit,
+)
+```
+
+- `OneTheme.colors` / `OneTheme.typography` / `OneTheme.shapes` / `OneTheme.dimens` / `OneTheme.fonts` / `OneTheme.isDark` から現在のトークンを参照できます。
+- 内部で `MaterialTheme` にも色を同期するため、必要に応じて標準 Material 3 部品を併用しても統一感を保ちます。
+
+### `OneFonts`
+
+```kotlin
+data class OneFonts(
+    val display: FontFamily? = null, // 折りたたみ大見出し・About アプリ名
+    val title: FontFamily? = null,   // コンパクト TopBar・ダイアログ見出し
+    val body: FontFamily? = null,    // リスト項目・サマリー・ボタン・タブ
+)
+```
+
+### `OneMotion` & `Modifier.onePressableScale`
+
+```kotlin
+Modifier.onePressableScale(
+    interactionSource = interactionSource,
+    enabled = true,
+    pressedScale = 0.96f,
+)
+```
+
+### `OneIcons`
+
+One UI 9 の細身ストロークで描かれた純粋 Compose `ImageVector` 群：`Back`, `ChevronRight`, `ChevronDown`, `Menu`, `Search`, `Close`, `Add`, `MoreVert`, `Info`, `Check`。
+
+---
+
+## 2. `scaffold` パッケージ
+
+### `OneScaffold`
+
+```kotlin
+@Composable
+fun OneScaffold(
+    title: String,
+    modifier: Modifier = Modifier,
+    subtitle: String? = null,
+    collapsedTitle: String = title,
+    expandable: Boolean = true,
+    topBarStyle: OneTopBarStyle = OneTopBarStyle.FloatingOnScroll,
+    topBarState: OneCollapsingTopBarState = rememberOneCollapsingTopBarState(expandable = expandable),
+    onNavigateBack: (() -> Unit)? = null,
+    navigationIcon: (@Composable () -> Unit)? = null,
+    actions: (@Composable RowScope.() -> Unit)? = null,
+    bottomBar: (@Composable () -> Unit)? = null,
+    floatingActionButton: (@Composable () -> Unit)? = null,
+    snackbarHost: (@Composable () -> Unit)? = null,
+    containerColor: Color = OneTheme.colors.background,
+    headerTitleColor: Color = OneTheme.colors.headerTitle,
+    enableEdgeFade: Boolean = true,
+    bottomBarReservedHeight: Dp = if (bottomBar != null) 76.dp else 0.dp,
+    content: @Composable (PaddingValues) -> Unit,
+)
+```
+
+- `expandable = true`: 画面上部約 35% の大見出し＋下端アクション行＋50%＆速度スナップ。
+- `expandable = false`: 設定サブ画面のようなコンパクトヘッダー（`subtitle` を渡すと 2 行コンパクトヘッダー表示）。
+- `OneTopBarStyle.FloatingOnScroll`（デフォルト）: スクロール開始後に戻るボタンが `48.dp` 正円フローティングボタン、アクション群が `48.dp` カプセルピルへ変化し、上下エッジにグラデーションフェードがかかります。
+- `OneTopBarStyle.Pinned`: 折りたたみ後もコンパクトタイトルバーを固定表示します。
+
+---
+
+## 3. `navigation` パッケージ
+
+### `OneFloatingBottomBar`
+
+```kotlin
+@Composable
+fun OneFloatingBottomBar(
+    items: List<OneNavItem>,
+    selectedIndex: Int,
+    onSelect: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+    showLabels: Boolean = false,
+    useAccentSelection: Boolean = true,
+    trailingAction: (@Composable () -> Unit)? = null,
+)
+```
+
+- 高さは全アプリ共通の `56.dp`。`trailingAction` に `OneFab` を渡すと、Samsung Health 風の「ナビピル＋右の独立円ボタン」になります。
+- `useAccentSelection = false` にすると、ギャラリー／モードとルーチン／Galaxy Store 風のモノクロ高コントラスト選択になります。
+
+### `OneFloatingActionBar` & `OneFloatingDualActionBar`
+
+- `OneFloatingActionBar(actions, onActionClick)`: 複数選択モード時のアイコン＋ラベル下部フローティングバー。
+- `OneFloatingDualActionBar(negativeLabel, onNegativeClick, positiveLabel, onPositiveClick)`: 「キャンセル \| 保存」の縦区切り線付き 2 ボタンフローティングピル。
+
+### `OneSubTabs` / `OneMainTabs` / `OneSegmentedTabs`
+
+- `OneSubTabs(tabs, selectedIndex, onSelect)`: 横スクロール・ピル型サブタブ（電卓単位換算・検索画面風）。
+- `OneMainTabs(tabs, selectedIndex, onSelect)`: スライド角丸バーインジケーター付き均等メインタブ。
+- `OneSegmentedTabs(options, selectedIndex, onSelect)`: カード内などに置くスライドセグメントピル。
+
+### `OneNavigationDrawer`
+
+```kotlin
+@Composable
+fun OneNavigationDrawer(
+    isOpen: Boolean,
+    onDismiss: () -> Unit,
+    drawerWidth: Dp = 300.dp,
+    headerContent: (@Composable RowScopeSpacer.() -> Unit)? = null,
+    headerAction: (@Composable () -> Unit)? = null,
+    footerContent: (@Composable () -> Unit)? = null,
+    drawerContent: @Composable ColumnScope.() -> Unit,
+    content: @Composable () -> Unit,
+)
+```
+
+- 左 `10.dp` マージン・四隅 `26.dp` 角丸の One UI 9 フローティングドロワー。
+- 内部部品：`OneDrawerItem`, `OneDrawerDottedDivider`, `OneDrawerExpandableSection`。
+
+---
+
+## 4. `surface` パッケージ
+
+- `OneCard`: `26.dp` 角丸のグループカード（通常版・クリック可能版）。
+- `OneFloatingSurface`: フローティングボタン／バー／メニューの共通浮遊コンテナ。
+- `OneDivider` / `OneVerticalDivider`: `16.dp` インセット水平区切り線／`22.dp` 縦区切り線。
+- `OneSectionHeader` / `OneSectionHeaderAction` / `OneGroupFooter`: カード外の見出し・`>` や `全て消去` 付きヘッダー・補足文。
+- `OneEmptyState`: 中央アイコン＋タイトル＋説明文＋任意アクションの空状態表示。
+- ダッシュボードカード群：
+  - `OneStatusHeroCard`（デバイスケア風ステータス＋最適化ボタンカード）
+  - `OneMetricRow`（`12.dp` 太めプログレスバー付きメトリクス行）
+  - `OneStatTile` / `OneStatTileGrid`（リマインダー風 2〜3 列カウントタイルグリッド）
+  - `OneQuickActionGridCard`（マイファイル 2 列カテゴリ／Samsung Health 4 列丸アイコン）
+  - `OneDismissibleBanner`（右上 `×` 閉じるボタン付きお知らせカード）
+  - `OnePageIndicator`（丸ドットページインジケーター）
+
+---
+
+## 5. `control` パッケージ
+
+- **トグル・選択**: `OneSwitch` (`33×20.dp`), `OneRadioButton` (`20.dp`), `OneCheckbox` (正円 `20.dp`)
+- **スライダー**: `OneSlider` (`14.dp` カプセルバー＋`19.dp` 中抜きリングつまみ、任意 `steps`・`warningThreshold`)
+- **ボタン**: `OnePrimaryButton`, `OneTonalButton`, `OneOutlinedButton`, `OneTextButton`, `OneDestructiveButton`, `OneCircleButton`（全種 `onePressableScale` 付き）
+- **FAB**: `OneFab` (`56.dp` 正円、`OneFabStyle.Surface / Primary / Destructive`), `OneExtendedFab`
+- **検索・入力**: `OneSearchBar`, `OneFloatingSearchPill` (`244×54.dp` 中央フローティング検索ピル), `OneTextField`
+- **チップ**: `OneSuggestionChip`, `OneFilterChip`, `OneInputChip` (`×` 削除付き), `OneChipRow`
+- **インジケーター・インデックス**: `OneBadge`（`6.dp` オレンジドット／数値）, `OneDotProgressIndicator`（4色ドット回転）, `OneLinearProgressIndicator`, `OneCircularProgressIndicator`, `OneIndexScrollBar`
+
+---
+
+## 6. `dialog` パッケージ
+
+- `OneDialog`: 画面下寄せ・左右 `10.dp` マージン・`26.dp` 角丸・`1×16.dp` 縦区切り線付き下部ボタンバー（2ボタン簡易版＆最大3ボタン `List<OneDialogAction>` 版）。
+- `OneChoiceDialog<T>`: 下寄せ単一選択ラジオダイアログ。
+- `OnePopupMenu` / `OnePopupMenuItem`: `26.dp` 角丸浮遊メニュー（`selected = true` でアクセント太字＋右端 `✓`）。
+- `OneBottomSheet`: 左右 `10.dp` マージン（`floating = true`）・`36×4.dp` ドラッグハンドル付きボトムシート。
+- `OneToastBanner`: 角丸ダークピル型トースト／スナックバー。
+
+---
+
+## 7. `settings` & `about` パッケージ
+
+- `OneSettingsScreen` / `OneSettingsGroup(dividerStartIndent = ...)`
+- `OneSettingsItem` / `OneSettingsSwitchItem` / `OneSettingsSplitSwitchItem` / `OneSettingsRadioItem` / `OneSettingsCheckboxItem` / `OneSettingsSliderItem` / `OneSettingsMasterSwitch` / `OneSettingsRelatedCard`
+- `OneAboutScreen(info, updateState, actions, onNavigateBack, onAppInfoClick, appIcon, extraContent)`
+  - `OneAboutUpdateState`: `Hidden` / `Checking`（4ドット回転） / `UpToDate` / `UpdateAvailable` / `Error`

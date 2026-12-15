@@ -1,0 +1,6 @@
+jdk:
+  - openjdk17
+before_install:
+  - sh scripts/jitpack-prepare.sh
+install:
+  - sh gradlew :onecompose:publishReleasePublicationToMavenLocal --no-daemon --console=plain --info --stacktrace

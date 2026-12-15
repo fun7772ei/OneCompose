@@ -1,0 +1,652 @@
+package io.github.fun7772ei.onecompose.scaffold
+
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.Velocity
+import androidx.compose.ui.unit.dp
+import io.github.fun7772ei.onecompose.surface.OneFloatingSurface
+import io.github.fun7772ei.onecompose.theme.OneIcons
+import io.github.fun7772ei.onecompose.theme.OneMotion
+import io.github.fun7772ei.onecompose.theme.OneTheme
+import io.github.fun7772ei.onecompose.theme.onePressableScale
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
+
+/**
+ * Controls how the top app bar behaves once the user scrolls into page content.
+ */
+enum class OneTopBarStyle {
+    /**
+     * Authentic One UI 9 behavior: when scrolling down into content, the top bar chrome dissolves
+     * with a soft top-edge gradient fade while the back icon floats inside a `48.dp` circle and
+     * action icons float inside a `48.dp` capsule pill.
+     */
+    FloatingOnScroll,
+
+    /**
+     * Classic pinned compact top bar: keeps the compact title bar solid at the top after collapse.
+     */
+    Pinned,
+}
+
+/**
+ * State holder for [OneScaffold]'s One UI 9 collapsing large header and scroll-driven floating toolbar.
+ */
+@Stable
+class OneCollapsingTopBarState internal constructor(
+    internal val maxOffsetPx: Float,
+    private val scope: CoroutineScope,
+    initialCollapsed: Boolean = false,
+) {
+    /** Current vertical collapse offset in `[-maxOffsetPx, 0f]`. `0f` = fully expanded. */
+    var heightOffset: Float by mutableFloatStateOf(if (initialCollapsed) -maxOffsetPx else 0f)
+        internal set
+
+    /** Accumulated downward scroll offset of the inner scrollable content (in px). */
+    var contentScrollOffset: Float by mutableFloatStateOf(0f)
+        internal set
+
+    /** `0f` when fully expanded, `1f` when fully collapsed. Always `1f` if non-expandable. */
+    val collapsedFraction: Float
+        get() = if (maxOffsetPx <= 0.5f) 1f else (-heightOffset / maxOffsetPx).coerceIn(0f, 1f)
+
+    /** True once the header is collapsed and content has scrolled beneath the top bar. */
+    val isFloatingActive: Boolean
+        get() = collapsedFraction >= 0.99f && contentScrollOffset > 18f
+
+    /** Smoothly animates to expanded (`0f`) or collapsed (`-maxOffsetPx`). */
+    suspend fun animateTo(collapsed: Boolean) {
+        val target = if (collapsed) -maxOffsetPx else 0f
+        if (heightOffset == target) return
+        val anim = Animatable(heightOffset)
+        anim.animateTo(
+            targetValue = target,
+            animationSpec = OneMotion.smoothSpring(),
+        ) {
+            heightOffset = value
+        }
+    }
+
+    /** Resets scroll & collapse state (e.g. when switching tabs). */
+    fun reset(collapsed: Boolean = false) {
+        heightOffset = if (collapsed) -maxOffsetPx else 0f
+        contentScrollOffset = 0f
+    }
+
+    private var lastFlingVelocityY: Float = 0f
+
+    val nestedScrollConnection: NestedScrollConnection = object : NestedScrollConnection {
+        override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+            // Collapse header first on downward swipe (negative y delta)
+            if (available.y < 0f && maxOffsetPx > 0f && heightOffset > -maxOffsetPx) {
+                val prev = heightOffset
+                val next = (prev + available.y).coerceIn(-maxOffsetPx, 0f)
+                heightOffset = next
+                return Offset(0f, next - prev)
+            }
+            return Offset.Zero
+        }
+
+        override fun onPostScroll(
+            consumed: Offset,
+            available: Offset,
+            source: NestedScrollSource,
+        ): Offset {
+            // Track inner content scroll offset accurately from what the child actually consumed
+            if (consumed.y != 0f) {
+                contentScrollOffset = (contentScrollOffset - consumed.y).coerceAtLeast(0f)
+            }
+            // When child reached the top and still has upward pull (positive available.y), expand header
+            if (available.y > 0f) {
+                contentScrollOffset = 0f
+                if (maxOffsetPx > 0f && heightOffset < 0f) {
+                    val prev = heightOffset
+                    val next = (prev + available.y).coerceIn(-maxOffsetPx, 0f)
+                    heightOffset = next
+                    return Offset(0f, next - prev)
+                }
+            }
+            return Offset.Zero
+        }
+
+        override suspend fun onPreFling(available: Velocity): Velocity {
+            lastFlingVelocityY = available.y
+            return Velocity.Zero
+        }
+
+        override suspend fun onPostFling(consumed: Velocity, available: Velocity): Velocity {
+            // Snap cleanly if header stopped mid-collapse (velocity bias + 50% threshold)
+            if (maxOffsetPx > 0f && heightOffset < -0.5f && heightOffset > -maxOffsetPx + 0.5f) {
+                val vy = if (kotlin.math.abs(lastFlingVelocityY) > 10f) lastFlingVelocityY else available.y
+                val shouldCollapse = when {
+                    vy < -320f -> true
+                    vy > 320f -> false
+                    else -> collapsedFraction >= 0.5f
+                }
+                scope.launch { animateTo(collapsed = shouldCollapse) }
+            }
+            lastFlingVelocityY = 0f
+            return Velocity.Zero
+        }
+    }
+}
+
+/**
+ * Creates and remembers a [OneCollapsingTopBarState] synchronized to One UI 9 header heights.
+ */
+@Composable
+fun rememberOneCollapsingTopBarState(
+    expandable: Boolean = true,
+    expandedHeight: Dp = OneTheme.dimens.expandedTopBarHeight,
+    collapsedHeight: Dp = OneTheme.dimens.collapsedTopBarHeight,
+    initialCollapsed: Boolean = false,
+): OneCollapsingTopBarState {
+    val density = LocalDensity.current
+    val scope = rememberCoroutineScope()
+    val maxOffsetPx = remember(expandable, expandedHeight, collapsedHeight, density) {
+        if (!expandable) 0f
+        else with(density) { (expandedHeight - collapsedHeight).coerceAtLeast(0.dp).toPx() }
+    }
+    return remember(maxOffsetPx) {
+        OneCollapsingTopBarState(
+            maxOffsetPx = maxOffsetPx,
+            scope = scope,
+            initialCollapsed = initialCollapsed || !expandable,
+        )
+    }
+}
+
+/**
+ * One UI 9 signature circular `48.dp` floating icon button (used for Back / single top actions).
+ */
+@Composable
+fun OneFloatingIconButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    floating: Boolean = true,
+    enabled: Boolean = true,
+    contentDescription: String? = null,
+    contentColor: Color = OneTheme.colors.iconPrimary,
+    interactionSource: MutableInteractionSource = remember { MutableInteractionSource() },
+    icon: @Composable () -> Unit,
+) {
+    val size = OneTheme.dimens.floatingToolbarButtonSize
+    val pressMod = Modifier
+        .onePressableScale(interactionSource = interactionSource, enabled = enabled, pressedScale = 0.92f)
+        .clip(CircleShape)
+        .clickable(
+            enabled = enabled,
+            role = Role.Button,
+            interactionSource = interactionSource,
+            indication = androidx.compose.foundation.LocalIndication.current,
+            onClick = onClick,
+        )
+
+    if (floating) {
+        OneFloatingSurface(
+            modifier = modifier.size(size),
+            shape = CircleShape,
+            contentColor = contentColor,
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .then(pressMod),
+                contentAlignment = Alignment.Center,
+            ) {
+                icon()
+            }
+        }
+    } else {
+        Box(
+            modifier = modifier
+                .size(size)
+                .then(pressMod),
+            contentAlignment = Alignment.Center,
+        ) {
+            CompositionLocalProvider(LocalContentColor provides contentColor) {
+                icon()
+            }
+        }
+    }
+}
+
+/**
+ * One UI 9 capsule floating action pill (`48.dp` height) grouping 1 or more top bar action icons.
+ */
+@Composable
+fun OneFloatingActionPill(
+    modifier: Modifier = Modifier,
+    floating: Boolean = true,
+    contentColor: Color = OneTheme.colors.iconPrimary,
+    content: @Composable RowScope.() -> Unit,
+) {
+    val height = OneTheme.dimens.floatingToolbarButtonSize
+    if (floating) {
+        OneFloatingSurface(
+            modifier = modifier.height(height),
+            shape = CircleShape,
+            contentColor = contentColor,
+        ) {
+            Row(
+                modifier = Modifier
+                    .height(height)
+                    .padding(horizontal = 3.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(2.dp),
+                content = content,
+            )
+        }
+    } else {
+        CompositionLocalProvider(LocalContentColor provides contentColor) {
+            Row(
+                modifier = modifier
+                    .height(height)
+                    .padding(horizontal = 3.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(2.dp),
+                content = content,
+            )
+        }
+    }
+}
+
+/**
+ * Standard icon button designed to sit inside [OneScaffold]'s `actions` or [OneFloatingActionPill].
+ */
+@Composable
+fun OneTopBarAction(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    interactionSource: MutableInteractionSource = remember { MutableInteractionSource() },
+    icon: @Composable () -> Unit,
+) {
+    Box(
+        modifier = modifier
+            .size(42.dp)
+            .onePressableScale(interactionSource = interactionSource, enabled = enabled, pressedScale = 0.90f)
+            .clip(CircleShape)
+            .clickable(
+                enabled = enabled,
+                role = Role.Button,
+                interactionSource = interactionSource,
+                indication = androidx.compose.foundation.LocalIndication.current,
+                onClick = onClick,
+            ),
+        contentAlignment = Alignment.Center,
+    ) {
+        icon()
+    }
+}
+
+/**
+ * One UI 9 root screen scaffold featuring:
+ * - Optional One UI collapsing large header with reachability-friendly action row & 50% snap
+ * - One UI 9 scroll-reactive floating back circle (`48.dp`) and floating action pill
+ * - Smooth top-edge gradient fade when scrolling content under the status bar
+ * - Floating bottom bar & snackbar/toast slots
+ *
+ * Pass the provided [PaddingValues] to your scrollable container (`LazyColumn(contentPadding = it)`
+ * or `Column(Modifier.verticalScroll(...).padding(it))`) so content starts cleanly below the header
+ * and clears any floating bottom bar.
+ */
+@Composable
+fun OneScaffold(
+    title: String,
+    modifier: Modifier = Modifier,
+    subtitle: String? = null,
+    collapsedTitle: String = title,
+    expandable: Boolean = true,
+    topBarStyle: OneTopBarStyle = OneTopBarStyle.FloatingOnScroll,
+    topBarState: OneCollapsingTopBarState = rememberOneCollapsingTopBarState(expandable = expandable),
+    onNavigateBack: (() -> Unit)? = null,
+    navigationBackContentDescription: String = "Navigate up",
+    navigationIcon: (@Composable () -> Unit)? = null,
+    actions: (@Composable RowScope.() -> Unit)? = null,
+    bottomBar: (@Composable () -> Unit)? = null,
+    floatingActionButton: (@Composable () -> Unit)? = null,
+    snackbarHost: (@Composable () -> Unit)? = null,
+    containerColor: Color = OneTheme.colors.background,
+    headerTitleColor: Color = OneTheme.colors.headerTitle,
+    enableEdgeFade: Boolean = true,
+    bottomBarReservedHeight: Dp = if (bottomBar != null) 76.dp else 0.dp,
+    content: @Composable (PaddingValues) -> Unit,
+) {
+    val colors = OneTheme.colors
+    val typography = OneTheme.typography
+    val dimens = OneTheme.dimens
+    val density = LocalDensity.current
+
+    val statusBarTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+    val navBarBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+
+    val collapsedBarHeight = dimens.collapsedTopBarHeight
+    val expandedBarHeight = if (expandable) dimens.expandedTopBarHeight else collapsedBarHeight
+    val currentHeaderHeightDp = with(density) {
+        (expandedBarHeight.toPx() + topBarState.heightOffset).coerceAtLeast(collapsedBarHeight.toPx()).toDp()
+    }
+
+    val collapseFraction = topBarState.collapsedFraction
+    val floatingActive = topBarStyle == OneTopBarStyle.FloatingOnScroll && topBarState.isFloatingActive
+    val floatingProgress by animateFloatAsState(
+        targetValue = if (floatingActive) 1f else 0f,
+        animationSpec = tween(durationMillis = 220, easing = OneMotion.EaseOut),
+        label = "oneFloatingToolbarProgress",
+    )
+
+    // Large title fades out between 0%..55% collapse; compact title fades in 55%..100% (then fades out if floating)
+    val largeTitleAlpha = (1f - (collapseFraction / 0.55f)).coerceIn(0f, 1f)
+    val compactTitleBaseAlpha = if (!expandable) 1f else ((collapseFraction - 0.50f) / 0.50f).coerceIn(0f, 1f)
+    val compactTitleAlpha = compactTitleBaseAlpha * (1f - floatingProgress)
+
+    val topPaddingForContent = statusBarTop + currentHeaderHeightDp
+    val bottomPaddingForContent = navBarBottom + bottomBarReservedHeight + 16.dp
+
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            .background(containerColor)
+            .nestedScroll(topBarState.nestedScrollConnection),
+    ) {
+        // Main scrollable content layer
+        content(
+            PaddingValues(
+                top = topPaddingForContent,
+                bottom = bottomPaddingForContent,
+            ),
+        )
+
+        // Top edge gradient fade (One UI 9 signature dissolve under status bar when scrolled)
+        if (enableEdgeFade && topBarStyle == OneTopBarStyle.FloatingOnScroll) {
+            val fadeAlpha = if (expandable) {
+                (collapseFraction * 0.4f + floatingProgress * 0.6f).coerceIn(0f, 1f)
+            } else {
+                floatingProgress
+            }
+            if (fadeAlpha > 0.01f) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(statusBarTop + dimens.topEdgeFadeHeight + 24.dp)
+                        .align(Alignment.TopCenter)
+                        .graphicsLayer { alpha = fadeAlpha }
+                        .background(
+                            Brush.verticalGradient(
+                                0.0f to containerColor,
+                                0.42f to containerColor.copy(alpha = 0.92f),
+                                0.74f to containerColor.copy(alpha = 0.42f),
+                                1.0f to Color.Transparent,
+                            ),
+                        ),
+                )
+            }
+        }
+
+        // Solid background behind top bar when not floating (or Pinned style)
+        val solidHeaderAlpha = if (topBarStyle == OneTopBarStyle.Pinned) 1f else (1f - floatingProgress)
+        if (solidHeaderAlpha > 0.01f) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(statusBarTop + currentHeaderHeightDp)
+                    .align(Alignment.TopCenter)
+                    .graphicsLayer { alpha = solidHeaderAlpha }
+                    .background(containerColor),
+            )
+        }
+
+        // Expanded large title area (centered, upper ~35% of screen for one-handed reachability)
+        if (expandable && largeTitleAlpha > 0.01f) {
+            val largeAreaHeight = (currentHeaderHeightDp - collapsedBarHeight).coerceAtLeast(0.dp)
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = statusBarTop)
+                    .height(largeAreaHeight)
+                    .align(Alignment.TopCenter)
+                    .graphicsLayer {
+                        alpha = largeTitleAlpha
+                        val scale = 1f - 0.06f * (1f - largeTitleAlpha)
+                        scaleX = scale
+                        scaleY = scale
+                        translationY = -12.dp.toPx() * (1f - largeTitleAlpha)
+                    },
+                contentAlignment = Alignment.Center,
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 24.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Text(
+                        text = title,
+                        style = typography.displayTitle,
+                        color = headerTitleColor,
+                        textAlign = TextAlign.Center,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.semantics { heading() },
+                    )
+                    if (!subtitle.isNullOrEmpty()) {
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            text = subtitle,
+                            style = typography.displaySubtitle,
+                            color = colors.textSecondary,
+                            textAlign = TextAlign.Center,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
+            }
+        }
+
+        // Compact / Floating Toolbar Row (sits at bottom of collapsing header, pins under status bar)
+        val toolbarTopOffset = statusBarTop + (currentHeaderHeightDp - collapsedBarHeight).coerceAtLeast(0.dp)
+        val hasBack = onNavigateBack != null || navigationIcon != null
+        val isFloatingNow = floatingProgress > 0.45f
+
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = toolbarTopOffset)
+                .height(collapsedBarHeight)
+                .padding(horizontal = dimens.floatingToolbarHorizontalMargin)
+                .align(Alignment.TopCenter),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            // Left: Back button or custom navigation icon (transforms into 48dp floating circle on scroll)
+            if (hasBack) {
+                val navContent: @Composable () -> Unit = navigationIcon ?: {
+                    Icon(
+                        imageVector = OneIcons.Back,
+                        contentDescription = navigationBackContentDescription,
+                        modifier = Modifier.size(24.dp),
+                    )
+                }
+                if (onNavigateBack != null) {
+                    OneFloatingIconButton(
+                        onClick = onNavigateBack,
+                        floating = isFloatingNow,
+                        contentColor = headerTitleColor,
+                        icon = navContent,
+                    )
+                } else {
+                    if (isFloatingNow) {
+                        OneFloatingSurface(
+                            modifier = Modifier.size(dimens.floatingToolbarButtonSize),
+                            shape = CircleShape,
+                            contentColor = headerTitleColor,
+                        ) {
+                            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                                navContent()
+                            }
+                        }
+                    } else {
+                        Box(
+                            modifier = Modifier.size(dimens.floatingToolbarButtonSize),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            CompositionLocalProvider(LocalContentColor provides headerTitleColor) {
+                                navContent()
+                            }
+                        }
+                    }
+                }
+                Spacer(modifier = Modifier.width(6.dp))
+            } else {
+                Spacer(modifier = Modifier.width(12.dp))
+            }
+
+            // Center-Left: Compact title (visible when collapsed & not dissolved into floating mode)
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .graphicsLayer { alpha = compactTitleAlpha },
+                contentAlignment = Alignment.CenterStart,
+            ) {
+                if (compactTitleAlpha > 0.01f) {
+                    Column {
+                        Text(
+                            text = collapsedTitle,
+                            style = typography.topBarTitle,
+                            color = headerTitleColor,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.semantics { heading() },
+                        )
+                        if (!expandable && !subtitle.isNullOrEmpty()) {
+                            Text(
+                                text = subtitle,
+                                style = typography.itemSummary,
+                                color = colors.primary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
+                }
+            }
+
+            // Right: Action icons (transform into 48dp floating capsule pill on scroll)
+            if (actions != null) {
+                Spacer(modifier = Modifier.width(6.dp))
+                OneFloatingActionPill(
+                    floating = isFloatingNow,
+                    contentColor = headerTitleColor,
+                    content = actions,
+                )
+            }
+        }
+
+        // Floating Action Button slot (above bottom bar)
+        if (floatingActionButton != null) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .padding(
+                        end = 16.dp,
+                        bottom = navBarBottom + bottomBarReservedHeight + 16.dp,
+                    ),
+            ) {
+                floatingActionButton()
+            }
+        }
+
+        // Snackbar / Toast slot
+        if (snackbarHost != null) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(
+                        horizontal = 20.dp,
+                        vertical = navBarBottom + bottomBarReservedHeight + 16.dp,
+                    ),
+            ) {
+                snackbarHost()
+            }
+        }
+
+        // Bottom Bar slot (e.g. OneFloatingBottomBar) with soft bottom edge fade behind it
+        if (bottomBar != null) {
+            if (enableEdgeFade) {
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .fillMaxWidth()
+                        .height(navBarBottom + bottomBarReservedHeight + 20.dp)
+                        .background(
+                            Brush.verticalGradient(
+                                0.0f to Color.Transparent,
+                                0.50f to containerColor.copy(alpha = 0.65f),
+                                0.85f to containerColor.copy(alpha = 0.94f),
+                                1.0f to containerColor,
+                            ),
+                        ),
+                )
+            }
+            Box(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth()
+                    .padding(bottom = navBarBottom + dimens.floatingBottomBarBottomMargin),
+                contentAlignment = Alignment.Center,
+            ) {
+                bottomBar()
+            }
+        }
+    }
+}

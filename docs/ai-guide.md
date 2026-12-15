@@ -1,0 +1,153 @@
+# AI エージェント向け OneCompose 実装ガイド
+
+このドキュメントは、**AI コーディングエージェント（および開発者）が OneCompose を使って迷わず One UI 9 品質の画面を組み立てるための実践ルール＆レシピ集**です。
+
+---
+
+## 1. 最重要ルール（必ず守ること）
+
+1. **アプリルートを必ず `OneTheme` で囲む**
+   - `darkTheme = isSystemInDarkTheme()` を基本とし、`dynamicColor` はホスト設定から渡す（デフォルト `false`＝One UI 標準ブルー＆モノクロ、`true`＝Android 12+ 壁紙連動）。
+   - `MaterialTheme` の色を直接ハードコードせず、`OneTheme.colors` / `OneTheme.typography` / `OneTheme.shapes` / `OneTheme.dimens` を使う。
+2. **State-hoisted 設計を崩さない**
+   - 画面状態・設定値の保存（DataStore / ViewModel）・画面遷移（Navigation）はホストアプリ側で管理し、OneCompose のコンポーネントには値とコールバックだけを渡す。
+3. **One UI 9 の画面構造を守る**
+   - **ルート画面・主要タブ画面**: `OneScaffold(expandable = true, title = ..., collapsedTitle = ...)` を使い、大見出しと親指操作エリアを作る。
+   - **詳細画面・設定サブ画面**: `OneScaffold(expandable = false, onNavigateBack = ...)` または `OneSettingsScreen(expandable = false, ...)` を使う。スクロール時は自動で `48.dp` 正円フローティング戻るボタンへ変化する。
+   - **コンテンツは必ず `OneCard` または `OneSettingsGroup` でグループ化する**: カードを画面端にくっつけず `padding(horizontal = OneTheme.dimens.cardHorizontalMargin)`（`10.dp`）を取る。
+   - **アイコン付きリスト行のグループ**: `OneSettingsGroup(dividerStartIndent = 56.dp)` を指定すると、区切り線がアイコンを避けてテキスト開始位置に揃う。
+   - **確認・選択ダイアログは標準の AlertDialog ではなく `OneDialog` / `OneChoiceDialog` を使う**: One UI 9 固有の下寄せ・`26.dp` 角丸・縦区切り線ボタンバーが自動で適用される。
+   - **FAB は必ず正円の `OneFab` を使う**（Material の角丸四角 FAB は使わない）。
+   - **複数選択チェックは正円の `OneCheckbox` を使う**（四角チェックボックスは使わない）。
+4. **`OneScaffold` の `innerPadding` を必ずスクロールコンテナへ渡す**
+   - `Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(innerPadding))` または `LazyColumn(contentPadding = innerPadding)` に渡すことで、大見出し折りたたみ・フローティング戻るボタン・フローティング下部バーとの重なり回避がすべて自動連動する。
+5. **Activity で Edge-to-Edge を有効にする**
+   - `enableEdgeToEdge(statusBarStyle = ..., navigationBarStyle = ...)` を呼ぶことで、ステータスバー下の上端グラデーションフェードと下部フローティングバーが実機純正と同じ表示になる。
+
+---
+
+## 2. コンポーネント選定早見表
+
+| 作りたい UI | 使うべき OneCompose API |
+| :--- | :--- |
+| トップ画面（大見出し折りたたみ） | `OneScaffold(expandable = true, title = ..., collapsedTitle = ...)` |
+| サブ画面（戻る＋スクロール時フローティング丸ボタン） | `OneScaffold(expandable = false, onNavigateBack = ...)` |
+| 下部ナビゲーション（3〜4タブ） | `OneFloatingBottomBar(items = ..., showLabels = true/false)` |
+| 下部ナビ＋右に独立スキャン/追加ボタン（Health 風） | `OneFloatingBottomBar(..., trailingAction = { OneFab(...) })` |
+| 下部フローティング検索トリガー（設定・マイファイル風） | `OneFloatingSearchPill(placeholder = "検索", onClick = ...)` |
+| 編集・作成画面の下部「キャンセル \| 保存」バー | `OneFloatingDualActionBar(...)` |
+| 複数選択モードの下部アクションバー | `OneFloatingActionBar(...)` + `OneCheckbox` |
+| 横スライドする左ナビゲーションドロワー | `OneNavigationDrawer` + `OneDrawerItem` + `OneDrawerDottedDivider` |
+| 設定画面全体 | `OneSettingsScreen` + `OneSettingsGroup` + `OneSettings*Item` |
+| 左タップ詳細＋右独立スイッチ行 | `OneSettingsSplitSwitchItem` |
+| 明るさ／音量などの太いバー型スライダー | `OneSlider` または `OneSettingsSliderItem` |
+| 下寄せアラート／確認／選択ダイアログ | `OneDialog` / `OneChoiceDialog` |
+| 右上オーバーフロー・並べ替えメニュー | `OnePopupMenu` + `OnePopupMenuItem(selected = ...)` |
+| ドラッグハンドル付きボトムシート | `OneBottomSheet` |
+| ダッシュボード（ステータス／メトリクス／統計タイル） | `OneStatusHeroCard` / `OneMetricRow` / `OneStatTileGrid` / `OneQuickActionGridCard` |
+| 検索バー＋フィルター／履歴／サジェストチップ | `OneSearchBar` + `OneFilterChip` / `OneInputChip` / `OneSuggestionChip` |
+| 空状態表示 | `OneEmptyState` |
+| アプリについて（About）画面 | `OneAboutScreen` + `OneAboutUpdateState` |
+| ローディング表示（4色ドット回転） | `OneDotProgressIndicator` |
+
+---
+
+## 3. 画面別コピー可能レシピ
+
+### レシピ A: 大見出し＋フローティングボトムバーのメイン画面
+
+```kotlin
+@Composable
+fun MainScreen(
+    selectedTab: Int,
+    onSelectTab: (Int) -> Unit,
+    onAddClick: () -> Unit,
+) {
+    val navItems = remember {
+        listOf(
+            OneNavItem("home", "ホーム", Icons.Outlined.Home, Icons.Rounded.Home),
+            OneNavItem("list", "一覧", Icons.Outlined.List, Icons.Rounded.List),
+            OneNavItem("settings", "設定", Icons.Outlined.Settings, Icons.Rounded.Settings),
+        )
+    }
+
+    OneScaffold(
+        title = "マイアプリ",
+        subtitle = "3件のアクティブ項目",
+        collapsedTitle = "ホーム",
+        expandable = true,
+        actions = {
+            OneTopBarAction(onClick = onAddClick) {
+                Icon(OneIcons.Add, contentDescription = "追加", modifier = Modifier.size(24.dp))
+            }
+        },
+        bottomBar = {
+            OneFloatingBottomBar(
+                items = navItems,
+                selectedIndex = selectedTab,
+                onSelect = onSelectTab,
+                showLabels = true,
+            )
+        },
+    ) { innerPadding ->
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = innerPadding,
+            verticalArrangement = Arrangement.spacedBy(OneTheme.dimens.cardGroupSpacing),
+        ) {
+            item {
+                OneSettingsGroup(title = "クイック設定") {
+                    item("item1") {
+                        OneSettingsItem(title = "項目 1", summary = "有効", onClick = {})
+                    }
+                }
+            }
+        }
+    }
+}
+```
+
+### レシピ B: 確認ダイアログ & 単一選択ダイアログ
+
+```kotlin
+if (showDiscardDialog) {
+    OneDialog(
+        onDismissRequest = { showDiscardDialog = false },
+        message = "変更を保存または破棄しますか？",
+        actions = listOf(
+            OneDialogAction("キャンセル", onClick = { showDiscardDialog = false }),
+            OneDialogAction("破棄", onClick = onDiscard),
+            OneDialogAction("保存", emphasized = true, onClick = onSave),
+        ),
+    )
+}
+
+if (showThemeDialog) {
+    OneChoiceDialog(
+        title = "テーマ",
+        choices = listOf(
+            OneChoice("system", "システム設定に従う"),
+            OneChoice("light", "ライト"),
+            OneChoice("dark", "ダーク"),
+        ),
+        selectedValue = currentTheme,
+        onSelect = { onThemeChange(it); showThemeDialog = false },
+        onDismissRequest = { showThemeDialog = false },
+        dismissLabel = "キャンセル",
+    )
+}
+```
+
+### レシピ C: About 画面
+
+```kotlin
+OneAboutScreen(
+    info = OneAboutInfo(appName = "MyApp", versionText = "バージョン 1.0.0"),
+    updateState = OneAboutUpdateState.UpToDate("最新バージョンは既にインストールされています。"),
+    onNavigateBack = onBack,
+    onAppInfoClick = onOpenSystemAppInfo,
+    actions = listOf(
+        OneAboutAction("licenses", "オープンソースライセンス", onOpenLicenses),
+    ),
+)
+```
