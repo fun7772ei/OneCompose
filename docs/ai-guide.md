@@ -49,6 +49,8 @@
 | 空状態表示 | `OneEmptyState` |
 | アプリについて（About）画面 | `OneAboutScreen` + `OneAboutUpdateState` |
 | ローディング表示（4色ドット回転） | `OneDotProgressIndicator` |
+| Samsung ロック画面ウィジェット（1×1 / 2×1） | `OneLockWidgetProvider` + `OneLockWidgetTemplates` / `OneLockWidgetCanvas` + [ロック画面ウィジェットガイド](lockscreen-widgets.md) |
+| ロック画面ウィジェット設定画面プレビュー | `OneLockWidgetWallpaperFrame` + `OneLockWidgetBitmapPreview` + `OneSettingsScreen` |
 
 ---
 
@@ -151,3 +153,34 @@ OneAboutScreen(
     ),
 )
 ```
+
+### レシピ D: Samsung One UI ロック画面ウィジェット（1×1 / 2×1）
+
+OneCompose には Samsung 独自 XML 属性（`targetHost` / `widgetSize` / `widgetStyle` 等）と透過モノトーン `RemoteViews` レイアウトが同梱されているため、`attrs.xml` を手書きせずにそのまま登録できます。
+
+1. `AndroidManifest.xml` の `<receiver>` に `android.appwidget.provider` と **`samsung.appwidget.monotone.info`** の 2 つの `<meta-data>` を定義する（ホーム画面用ウィジェットとは `<receiver>` を分離すること）。
+2. `res/xml/lock_square_oneui_info.xml` のルートタグを **`<samsung-appwidget-info>`** にし、`app:targetHost="lock_and_aod"`・`app:widgetSize="tiny"`（2×1 は `"small"`）・`app:initialLayoutTiny="@layout/one_lock_widget_square_metric"` を設定する。
+3. `OneLockWidgetProvider` を継承し、`OneLockWidgetCanvas` または `OneLockWidgetTemplates` で `RemoteViews` を返す：
+
+```kotlin
+class MyLockWidgetProvider : OneLockWidgetProvider() {
+    override val widgetSize = OneLockWidgetSize.Tiny1x1
+
+    override fun buildRemoteViews(
+        context: Context,
+        appWidgetId: Int,
+        sizeDp: OneLockWidgetDpSize,
+    ): RemoteViews {
+        val bitmap = OneLockWidgetCanvas.renderCircularGaugeBitmap(
+            context = context,
+            sizeDp = sizeDp,
+            progress = 0.78f,
+            valueText = "78%",
+            label = "SYNC",
+        )
+        return OneLockWidgetTemplates.graphic(context, bitmap, contentDescription = "進捗 78%")
+    }
+}
+```
+
+詳細な XML テンプレート・カウントダウン（`Chronometer`）・設定画面（`APPWIDGET_CONFIGURE`）・`adb shell dumpsys appwidget` 検証手順は [docs/lockscreen-widgets.md](lockscreen-widgets.md) を参照してください。

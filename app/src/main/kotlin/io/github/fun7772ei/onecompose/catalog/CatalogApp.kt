@@ -29,6 +29,7 @@ enum class CatalogSubScreen {
     SearchAndTabsDemo,
     DashboardDemo,
     DrawerDemo,
+    LockWidgetDemo,
     AboutDemo,
 }
 
@@ -54,6 +55,7 @@ fun CatalogApp(
         "search" -> CatalogSubScreen.SearchAndTabsDemo
         "dashboard" -> CatalogSubScreen.DashboardDemo
         "drawer" -> CatalogSubScreen.DrawerDemo
+        "lockwidget" -> CatalogSubScreen.LockWidgetDemo
         "about" -> CatalogSubScreen.AboutDemo
         else -> CatalogSubScreen.None
     }
@@ -112,6 +114,10 @@ fun CatalogApp(
             CatalogSubScreen.DrawerDemo -> DashboardDemoScreen(
                 onNavigateBack = { subScreen = CatalogSubScreen.None },
                 initialDrawerOpen = true,
+            )
+
+            CatalogSubScreen.LockWidgetDemo -> LockWidgetDemoScreen(
+                onNavigateBack = { subScreen = CatalogSubScreen.None },
             )
 
             CatalogSubScreen.AboutDemo -> AboutDemoScreen(

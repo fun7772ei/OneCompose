@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<samsung-appwidget-info xmlns:app="http://schemas.android.com/apk/res-auto"
+    app:allowMultipleSizes="true"
+    app:initialLayoutTiny="@layout/one_lock_widget_square_metric"
+    app:previewLayoutTiny="@layout/one_lock_widget_square_metric"
+    app:targetHost="lock_and_aod"
+    app:widgetSize="tiny" />

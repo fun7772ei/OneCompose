@@ -9,5 +9,22 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <receiver
+            android:name=".ConsumerLockWidgetProvider"
+            android:exported="true"
+            android:label="Consumer Lock Widget">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/consumer_lock_widget_info" />
+
+            <meta-data
+                android:name="samsung.appwidget.monotone.info"
+                android:resource="@xml/consumer_lock_widget_oneui_info" />
+        </receiver>
     </application>
 </manifest>

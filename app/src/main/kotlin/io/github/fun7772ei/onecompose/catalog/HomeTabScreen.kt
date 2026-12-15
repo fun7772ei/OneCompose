@@ -16,6 +16,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Dashboard
 import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.LockClock
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Smartphone
 import androidx.compose.material3.Icon
@@ -219,12 +220,23 @@ fun HomeTabScreen(
                 title = "画面テンプレート検証",
                 dividerStartIndent = 56.dp,
             ) {
+                item("lockwidget") {
+                    OneSettingsItem(
+                        title = "ロック画面ウィジェット（One UI 9）",
+                        summary = "1×1 / 2×1 Complication・モノトーン Canvas 描画・実機登録デモ",
+                        summaryHighlight = false,
+                        badgeText = "NEW",
+                        leadingContent = {
+                            Icon(Icons.Outlined.LockClock, contentDescription = null, modifier = Modifier.size(22.dp))
+                        },
+                        onClick = { onOpenSubScreen(CatalogSubScreen.LockWidgetDemo) },
+                    )
+                }
                 item("dashboard") {
                     OneSettingsItem(
                         title = "ダッシュボード＆フローティングドロワー",
                         summary = "デバイスケア・Health・Reminder・マイファイル・ドロワー統合",
                         summaryHighlight = false,
-                        badgeText = "NEW",
                         leadingContent = {
                             Icon(Icons.Outlined.Dashboard, contentDescription = null, modifier = Modifier.size(22.dp))
                         },

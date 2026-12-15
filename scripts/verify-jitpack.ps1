@@ -40,7 +40,10 @@ $files = @(
     'gradle.properties',
     'app/build.gradle.kts',
     'app/src/main/AndroidManifest.xml',
-    'app/src/main/kotlin/io/github/fun7772ei/onecompose/consumer/MainActivity.kt'
+    'app/src/main/res/xml/consumer_lock_widget_info.xml',
+    'app/src/main/res/xml/consumer_lock_widget_oneui_info.xml',
+    'app/src/main/kotlin/io/github/fun7772ei/onecompose/consumer/MainActivity.kt',
+    'app/src/main/kotlin/io/github/fun7772ei/onecompose/consumer/ConsumerLockWidgetProvider.kt'
 )
 foreach ($file in $files) {
     $dest = Join-Path $consumerRoot $file

@@ -1,3 +1,7 @@
 <resources>
     <string name="app_name">OneCompose</string>
+    <string name="catalog_lock_square_label">OneCompose ゲージ (1×1)</string>
+    <string name="catalog_lock_square_desc">One UI 9 ロック画面用 1×1 モノトーンゲージ・数値ウィジェット</string>
+    <string name="catalog_lock_wide_label">OneCompose ステータス (2×1)</string>
+    <string name="catalog_lock_wide_desc">One UI 9 ロック画面用 2×1 モノトーンダイヤル・進捗ウィジェット</string>
 </resources>

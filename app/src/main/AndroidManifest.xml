@@ -8,6 +8,7 @@
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
         android:theme="@style/Theme.OneComposeCatalog">
+
         <activity
             android:name=".MainActivity"
             android:exported="true"
@@ -17,6 +18,52 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- One UI 9 Lock Screen Widget Config Activity (APPWIDGET_CONFIGURE) -->
+        <activity
+            android:name=".CatalogLockWidgetConfigActivity"
+            android:exported="true"
+            android:theme="@style/Theme.OneComposeCatalog">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
+            </intent-filter>
+        </activity>
+
+        <!-- 1x1 (tiny) Samsung One UI Lock Screen Complication Widget -->
+        <receiver
+            android:name=".CatalogLockSquareWidgetProvider"
+            android:exported="true"
+            android:label="@string/catalog_lock_square_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/catalog_lock_square_info" />
+
+            <meta-data
+                android:name="samsung.appwidget.monotone.info"
+                android:resource="@xml/catalog_lock_square_oneui_info" />
+        </receiver>
+
+        <!-- 2x1 (small) Samsung One UI Lock Screen Complication Widget -->
+        <receiver
+            android:name=".CatalogLockWideWidgetProvider"
+            android:exported="true"
+            android:label="@string/catalog_lock_wide_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/catalog_lock_wide_info" />
+
+            <meta-data
+                android:name="samsung.appwidget.monotone.info"
+                android:resource="@xml/catalog_lock_wide_oneui_info" />
+        </receiver>
     </application>
 
 </manifest>

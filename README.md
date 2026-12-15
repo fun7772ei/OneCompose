@@ -18,6 +18,7 @@
 - **折りたたみ大見出し＋フローティングツールバー**: 画面上部約 35% の大見出しエリア＋下端アクション行＋50% 閾値＆フリック速度連動スナップ。スクロール後は One UI 9 固有の `48.dp` 正円フローティング戻るボタン＆アクションピル＋上下エッジグラデーションフェードへ変化。
 - **統一 `56.dp` フローティング下部バー**: アイコン専用（時計型）／ラベル付き（ギャラリー・電話・モードとルーチン型）／分離 `56.dp` 円形アクションボタン併設（Samsung Health 型）／中央 `244.dp` フローティング検索ピル（設定・マイファイル・Reminder 型）をすべて網羅。
 - **ライト／ダーク＋Dynamic Color**: デフォルトは One UI 定番のブルー（Light `#357CFF` / Dark `#387AFF`）＆ AMOLED 純黒 `#010101`・オフホワイトカード `#FCFCFC` 配色。`dynamicColor = true`（Android 12+）では One UI 9 の階層ルール（Dark 純黒キャンバス＋淡いカードティント、Light `#FCFCFC` カード＋淡いキャンバスティント、ビビッドなアクセント色）を保ったまま壁紙カラーへ連動します。
+- **Samsung One UI ロック画面ウィジェット対応（`lockwidget`）**: Samsung 非公開 API ゼロのまま、One UI 標準のロック画面時計下 1×1（`tiny`）／2×1（`small`）Complication・Monotone ウィジェットを最小コードで実装可能。Samsung 独自 XML 属性・透過モノトーン `RemoteViews` テンプレート 5 種・`OneLockWidgetProvider`・高解像度モノトーン `Canvas` 描画（円形ゲージ／デュアルダイヤル／カプセルバー）・`SRC_IN` プレビュー UI を同梱。
 - **Samsung 非公開 API ゼロ**: 標準 Jetpack Compose + Android 12+ 公開 API のみで実装。
 
 ---
@@ -61,7 +62,7 @@ dependencyResolutionManagement {
 
 ```kotlin
 dependencies {
-    implementation("com.github.fun7772ei:OneCompose:v1.0.0")
+    implementation("com.github.fun7772ei:OneCompose:v1.1.0")
 }
 ```
 
@@ -145,11 +146,13 @@ fun MySettingsRoute(onBack: () -> Unit) {
 | **`dialog`** | `OneDialog`, `OneDialogAction`, `OneChoiceDialog`, `OneChoice`, `OnePopupMenu`, `OnePopupMenuItem`, `OneBottomSheet`, `OneToastBanner` |
 | **`settings`** | `OneSettingsScreen`, `OneSettingsGroup`, `OneSettingsGroupScope`, `OneSettingsItem`, `OneSettingsSwitchItem`, `OneSettingsSplitSwitchItem`, `OneSettingsRadioItem`, `OneSettingsCheckboxItem`, `OneSettingsSliderItem`, `OneSettingsMasterSwitch`, `OneSettingsRelatedCard`, `OneRelatedLink` |
 | **`about`** | `OneAboutScreen`, `OneAboutInfo`, `OneAboutUpdateState`, `OneAboutAction` |
+| **`lockwidget`** | `OneLockWidgetProvider`, `OneLockWidgetSize`, `OneLockWidgetDpSize`, `OneLockWidgetFlags`, `OneLockWidgetTone`, `OneLockWidgetTemplates`, `OneLockWidgetCanvas`, `OneLockWidgetUpdater`, `OneLockWidgetPreviewTile`, `OneLockWidgetBitmapPreview`, `OneLockWidgetWallpaperFrame`, `OneLockWidgetPreviewPresets` + 同梱 XML 属性＆モノトーンレイアウト 5 種 |
 
 詳細なパラメータ・使用例・AI 向け画面構築ガイドは以下を参照してください：
 
 - [公開 API リファレンス](docs/public-api.md)
 - [AI エージェント向け実装ガイド（画面別レシピ集）](docs/ai-guide.md)
+- [Samsung One UI ロック画面ウィジェット実装ガイド](docs/lockscreen-widgets.md)
 - [One UI 9 実測デザイントークン仕様書](docs/design-tokens.md)
 - [配布・JitPack・検証ガイド](docs/distribution.md)
 

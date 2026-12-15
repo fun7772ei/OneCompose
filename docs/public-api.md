@@ -182,3 +182,41 @@ fun OneNavigationDrawer(
 - `OneSettingsItem` / `OneSettingsSwitchItem` / `OneSettingsSplitSwitchItem` / `OneSettingsRadioItem` / `OneSettingsCheckboxItem` / `OneSettingsSliderItem` / `OneSettingsMasterSwitch` / `OneSettingsRelatedCard`
 - `OneAboutScreen(info, updateState, actions, onNavigateBack, onAppInfoClick, appIcon, extraContent)`
   - `OneAboutUpdateState`: `Hidden` / `Checking`（4ドット回転） / `UpToDate` / `UpdateAvailable` / `Error`
+
+---
+
+## 8. `lockwidget` パッケージ（Samsung One UI ロック画面ウィジェット）
+
+Samsung One UI の時計下 Complication / Monotone ロック画面ウィジェット（1×1 `tiny` / 2×1 `small`）を、非公開 API なし・最小ボイラープレートで組むための API と XML リソース一式です。詳細は [ロック画面ウィジェット実装ガイド](lockscreen-widgets.md) を参照してください。
+
+### 仕様・フラグ・ベースクラス
+- `OneLockWidgetSize`: `Tiny1x1`（既定 `61×61.dp`, `0x1`）, `Small2x1`（既定 `137×61.dp`, `0x2`）
+- `OneLockWidgetDpSize(widthDp, heightDp)`
+- `OneLockWidgetFlags`: `META_DATA_MONOTONE_INFO`, `WIDGET_CATEGORY_COMPLICATION (0x2000)`, `HOST_LOCK_AND_AOD (0x2)`, `HOST_COVER (0x4)`, `HOST_LOCK_AOD_AND_COVER (0x6)`, `SIZE_TINY (0x1)`, `SIZE_SMALL (0x2)`, `STYLE_MONOTONE (0x2)`, `resolveGrantedDpSize(...)`, `selectGrantedDpSize(...)`
+- `OneLockWidgetTone`: `PRIMARY_ALPHA (255)`, `SECONDARY_ALPHA (200)`, `SUBTLE_ALPHA (140)`, `TRACK_ALPHA (51)`, `monotoneColor(alpha, baseColor)`
+- `OneLockWidgetProvider`: `onUpdate` / `onAppWidgetOptionsChanged` 統合＋`SizeF` 解決済み `AppWidgetProvider` 基底クラス（`createActivityPendingIntent` 同梱）
+- `OneLockWidgetUpdater`: `getInstalledWidgetIds(context, providerClass)` / `requestUpdate(context, providerClass)`
+
+### RemoteViews テンプレート & Canvas 描画
+- `OneLockWidgetTemplates`:
+  - `squareMetric(context, value, label, countdownBaseElapsedRealtimeMs, countdownFormat, contentDescription, onClick)`
+  - `squareIconMetric(context, iconRes, value, label, contentDescription, onClick)`
+  - `wideMetric(context, title, value, subtitle, countdownBaseElapsedRealtimeMs, countdownFormat, contentDescription, onClick)`
+  - `wideProgress(context, title, valueText, progress, subtitle, contentDescription, onClick)`
+  - `graphic(context, bitmap, contentDescription, onClick)`
+- `OneLockWidgetCanvas`:
+  - `renderMonotoneBitmap(context, sizeDp, minDensity, maxDensity, draw)`
+  - `renderCircularGaugeBitmap(context, sizeDp, progress, valueText, label, secondaryProgress, sweepAngle, strokeWidthDp, baseColor)`
+  - `renderDualDialBitmap(context, sizeDp, leftProgress, leftValue, leftLabel, rightProgress, rightValue, rightLabel, strokeWidthDp, baseColor)`
+  - `renderCapsuleBarBitmap(context, sizeDp, title, valueText, progress, subtitle, barHeightDp, baseColor)`
+
+### Compose プレビュー UI（設定画面・デモ用）
+- `OneLockWidgetPreviewStyle` / `OneLockWidgetPreviewPresets`（`DeepNight`, `IceBlue`, `WarmDusk`, `BrightWallpaper`, `All`）
+- `OneLockWidgetPreviewTile(size, tintColor, containerColor, borderColor, modifier, content)`
+- `OneLockWidgetBitmapPreview(bitmap, size, tintColor, containerColor, borderColor, contentDescription, modifier)`（`BlendMode.SrcIn` カラーフィルタ適用）
+- `OneLockWidgetWallpaperFrame(style, clockTime, dateText, modifier, content)`
+
+### 同梱 XML リソース（`:onecompose` AAR 経由で自動提供）
+- `res/values/one_lockwidget_attrs.xml`: `targetHost`, `widgetSize`, `widgetStyle`, `allowMultipleSizes`, `initialLayout*`, `previewLayout*`, `monotoneInitialLayout*`, `monotonePreviewLayout*`
+- `res/drawable/one_lock_widget_progress_bar.xml`
+- `res/layout/one_lock_widget_square_metric.xml` / `one_lock_widget_square_icon_metric.xml` / `one_lock_widget_wide_metric.xml` / `one_lock_widget_wide_progress.xml` / `one_lock_widget_graphic.xml`
