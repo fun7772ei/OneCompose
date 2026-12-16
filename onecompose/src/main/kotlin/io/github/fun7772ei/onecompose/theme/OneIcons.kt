@@ -255,4 +255,33 @@ object OneIcons {
             }
         }.build()
     }
+
+    /**
+     * Thin-stroke Go-To-Top icon (horizontal top bar + upward chevron `^`) measured directly
+     * from One UI 9 Gallery's floating scroll-to-top button.
+     */
+    val GoToTop: ImageVector by lazy {
+        ImageVector.Builder(
+            name = "OneGoToTop",
+            defaultWidth = 24.dp,
+            defaultHeight = 24.dp,
+            viewportWidth = 24f,
+            viewportHeight = 24f,
+        ).apply {
+            path(
+                stroke = SolidColor(Color.Black),
+                strokeLineWidth = 1.9f,
+                strokeLineCap = StrokeCap.Round,
+                strokeLineJoin = StrokeJoin.Round,
+            ) {
+                // Top horizontal bar
+                moveTo(6.0f, 7.2f)
+                lineTo(18.0f, 7.2f)
+                // Upward chevron
+                moveTo(5.6f, 16.6f)
+                lineTo(12.0f, 10.2f)
+                lineTo(18.4f, 16.6f)
+            }
+        }.build()
+    }
 }

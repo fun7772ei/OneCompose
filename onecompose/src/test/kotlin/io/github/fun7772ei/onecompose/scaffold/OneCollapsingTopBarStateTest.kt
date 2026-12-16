@@ -2,8 +2,10 @@ package io.github.fun7772ei.onecompose.scaffold
 
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.unit.Velocity
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -64,5 +66,47 @@ class OneCollapsingTopBarStateTest {
             source = NestedScrollSource.UserInput,
         )
         assertTrue(state.isFloatingActive)
+    }
+
+    @Test
+    fun moderateUpwardFlingFromExpandedAbsorbsVelocityToStopAtCollapsedHeader() = runBlocking {
+        val density = 2.625f
+        val state = OneCollapsingTopBarState(
+            maxOffsetPx = 546f,
+            scope = CoroutineScope(Dispatchers.Unconfined),
+            density = density,
+        )
+        // Drag 30% then release with brisk upward flick (-1200 dp/s)
+        state.nestedScrollConnection.onPreScroll(Offset(0f, -160f), NestedScrollSource.UserInput)
+        val fling = Velocity(0f, -1200f * density)
+        val consumed = state.nestedScrollConnection.onPreFling(fling)
+        assertEquals(fling.y, consumed.y, 0.01f)
+    }
+
+    @Test
+    fun veryFastUpwardFlingLeavesResidualVelocityForInnerList() = runBlocking {
+        val density = 2.625f
+        val state = OneCollapsingTopBarState(
+            maxOffsetPx = 546f,
+            scope = CoroutineScope(Dispatchers.Unconfined),
+            density = density,
+        )
+        val fastFling = Velocity(0f, -3500f * density)
+        val consumed = state.nestedScrollConnection.onPreFling(fastFling)
+        assertTrue("Fast fling should consume collapse budget", consumed.y < 0f)
+        assertTrue("Fast fling should leave residual velocity for list", consumed.y > fastFling.y)
+    }
+
+    @Test
+    fun collapsedHeaderPassesFlingThroughToInnerList() = runBlocking {
+        val density = 2.625f
+        val state = OneCollapsingTopBarState(
+            maxOffsetPx = 546f,
+            scope = CoroutineScope(Dispatchers.Unconfined),
+            initialCollapsed = true,
+            density = density,
+        )
+        val consumed = state.nestedScrollConnection.onPreFling(Velocity(0f, -1500f * density))
+        assertEquals(0f, consumed.y, 0.01f)
     }
 }

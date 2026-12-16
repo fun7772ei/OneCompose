@@ -30,6 +30,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -44,10 +45,14 @@ import io.github.fun7772ei.onecompose.control.OneCheckbox
 import io.github.fun7772ei.onecompose.control.OneRadioButton
 import io.github.fun7772ei.onecompose.control.OneSlider
 import io.github.fun7772ei.onecompose.control.OneSwitch
+import io.github.fun7772ei.onecompose.scaffold.OneBottomBarBehavior
 import io.github.fun7772ei.onecompose.scaffold.OneCollapsingTopBarState
 import io.github.fun7772ei.onecompose.scaffold.OneScaffold
+import io.github.fun7772ei.onecompose.scaffold.OneScrollChromeState
 import io.github.fun7772ei.onecompose.scaffold.OneTopBarStyle
 import io.github.fun7772ei.onecompose.scaffold.rememberOneCollapsingTopBarState
+import io.github.fun7772ei.onecompose.scaffold.rememberOneScrollChromeState
+import kotlinx.coroutines.launch
 import io.github.fun7772ei.onecompose.surface.OneCard
 import io.github.fun7772ei.onecompose.surface.OneDivider
 import io.github.fun7772ei.onecompose.surface.OneGroupFooter
@@ -74,10 +79,14 @@ fun OneSettingsScreen(
     actions: (@Composable RowScope.() -> Unit)? = null,
     bottomBar: (@Composable () -> Unit)? = null,
     snackbarHost: (@Composable () -> Unit)? = null,
+    bottomBarBehavior: OneBottomBarBehavior = OneBottomBarBehavior.HideOnFastDownScroll,
+    scrollChromeState: OneScrollChromeState = rememberOneScrollChromeState(behavior = bottomBarBehavior),
+    showGoToTop: Boolean = true,
     maxContentWidth: Dp = OneTheme.dimens.maxContentWidth,
     groupSpacing: Dp = OneTheme.dimens.cardGroupSpacing,
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    val scope = rememberCoroutineScope()
     OneScaffold(
         title = title,
         subtitle = subtitle,
@@ -88,6 +97,18 @@ fun OneSettingsScreen(
         actions = actions,
         bottomBar = bottomBar,
         snackbarHost = snackbarHost,
+        bottomBarBehavior = bottomBarBehavior,
+        scrollChromeState = scrollChromeState,
+        onGoToTop = if (showGoToTop) {
+            {
+                scope.launch {
+                    scrollState.animateScrollTo(0)
+                    topBarState.animateTo(collapsed = false)
+                }
+            }
+        } else {
+            null
+        },
         modifier = modifier,
     ) { innerPadding ->
         Box(
@@ -230,21 +251,11 @@ fun OneSettingsItem(
         }
 
         Column(modifier = Modifier.weight(1f)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    text = title,
-                    style = typography.itemTitle,
-                    color = if (enabled) colors.textPrimary else colors.textDisabled,
-                    modifier = Modifier.weight(1f, fill = false),
-                )
-                if (badgeText != null) {
-                    Spacer(modifier = Modifier.width(8.dp))
-                    OneBadge(text = badgeText)
-                } else if (showBadgeDot) {
-                    Spacer(modifier = Modifier.width(6.dp))
-                    OneBadge(text = null)
-                }
-            }
+            Text(
+                text = title,
+                style = typography.itemTitle,
+                color = if (enabled) colors.textPrimary else colors.textDisabled,
+            )
             if (!summary.isNullOrEmpty()) {
                 Spacer(modifier = Modifier.height(2.dp))
                 Text(
@@ -257,6 +268,14 @@ fun OneSettingsItem(
                     },
                 )
             }
+        }
+
+        if (badgeText != null) {
+            Spacer(modifier = Modifier.width(12.dp))
+            OneBadge(text = badgeText)
+        } else if (showBadgeDot) {
+            Spacer(modifier = Modifier.width(10.dp))
+            OneBadge(text = null)
         }
 
         if (trailingContent != null) {

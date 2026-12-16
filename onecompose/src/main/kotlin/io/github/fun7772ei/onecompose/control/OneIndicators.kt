@@ -54,12 +54,14 @@ fun OneBadge(
                 .background(containerColor),
         )
     } else {
+        val horizontalPadding = if (text.length <= 1) 4.dp else 6.dp
+        val minSize = if (text.length <= 1) 17.dp else 18.dp
         Box(
             modifier = modifier
-                .defaultMinSize(minWidth = 16.dp, minHeight = 16.dp)
+                .defaultMinSize(minWidth = minSize, minHeight = minSize)
                 .clip(CircleShape)
                 .background(containerColor)
-                .padding(horizontal = 4.dp, vertical = 1.dp),
+                .padding(horizontal = horizontalPadding, vertical = 1.dp),
             contentAlignment = Alignment.Center,
         ) {
             Text(

@@ -79,7 +79,7 @@ fun OneSectionHeaderAction(
     ) {
         Row(
             modifier = Modifier.weight(1f),
-            verticalAlignment = Alignment.CenterVertically,
+            verticalAlignment = Alignment.Top,
         ) {
             Text(
                 text = title,
@@ -87,11 +87,16 @@ fun OneSectionHeaderAction(
                 color = colors.textPrimary,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.semantics { heading() },
+                modifier = Modifier
+                    .weight(1f, fill = false)
+                    .semantics { heading() },
             )
             if (showBadgeDot) {
-                Spacer(modifier = Modifier.width(6.dp))
-                OneBadge(text = null)
+                Spacer(modifier = Modifier.width(4.dp))
+                OneBadge(
+                    text = null,
+                    modifier = Modifier.padding(top = 2.dp),
+                )
             }
         }
         if (!actionLabel.isNullOrEmpty() && onActionClick != null) {

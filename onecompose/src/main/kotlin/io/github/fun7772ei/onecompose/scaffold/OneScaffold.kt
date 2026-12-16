@@ -1,8 +1,11 @@
 package io.github.fun7772ei.onecompose.scaffold
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -32,6 +35,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -45,6 +49,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
@@ -54,13 +59,16 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
+import io.github.fun7772ei.onecompose.control.OneGoToTopButton
 import io.github.fun7772ei.onecompose.surface.OneFloatingSurface
 import io.github.fun7772ei.onecompose.theme.OneIcons
 import io.github.fun7772ei.onecompose.theme.OneMotion
 import io.github.fun7772ei.onecompose.theme.OneTheme
 import io.github.fun7772ei.onecompose.theme.onePressableScale
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
+import kotlin.math.abs
 
 /**
  * Controls how the top app bar behaves once the user scrolls into page content.
@@ -87,6 +95,7 @@ class OneCollapsingTopBarState internal constructor(
     internal val maxOffsetPx: Float,
     private val scope: CoroutineScope,
     initialCollapsed: Boolean = false,
+    internal val density: Float = 1f,
 ) {
     /** Current vertical collapse offset in `[-maxOffsetPx, 0f]`. `0f` = fully expanded. */
     var heightOffset: Float by mutableFloatStateOf(if (initialCollapsed) -maxOffsetPx else 0f)
@@ -104,10 +113,24 @@ class OneCollapsingTopBarState internal constructor(
     val isFloatingActive: Boolean
         get() = collapsedFraction >= 0.99f && contentScrollOffset > 18f
 
+    private var snapJob: Job? = null
+
+    private fun cancelSnap() {
+        snapJob?.cancel()
+        snapJob = null
+    }
+
     /** Smoothly animates to expanded (`0f`) or collapsed (`-maxOffsetPx`). */
     suspend fun animateTo(collapsed: Boolean) {
+        cancelSnap()
+        if (!collapsed) {
+            contentScrollOffset = 0f
+        }
         val target = if (collapsed) -maxOffsetPx else 0f
-        if (heightOffset == target) return
+        if (abs(heightOffset - target) < 0.5f) {
+            heightOffset = target
+            return
+        }
         val anim = Animatable(heightOffset)
         anim.animateTo(
             targetValue = target,
@@ -117,8 +140,30 @@ class OneCollapsingTopBarState internal constructor(
         }
     }
 
+    private fun launchSnap(collapsed: Boolean) {
+        cancelSnap()
+        if (!collapsed) {
+            contentScrollOffset = 0f
+        }
+        val target = if (collapsed) -maxOffsetPx else 0f
+        if (abs(heightOffset - target) < 0.5f) {
+            heightOffset = target
+            return
+        }
+        snapJob = scope.launch {
+            val anim = Animatable(heightOffset)
+            anim.animateTo(
+                targetValue = target,
+                animationSpec = OneMotion.smoothSpring(),
+            ) {
+                heightOffset = value
+            }
+        }
+    }
+
     /** Resets scroll & collapse state (e.g. when switching tabs). */
     fun reset(collapsed: Boolean = false) {
+        cancelSnap()
         heightOffset = if (collapsed) -maxOffsetPx else 0f
         contentScrollOffset = 0f
     }
@@ -127,11 +172,15 @@ class OneCollapsingTopBarState internal constructor(
 
     val nestedScrollConnection: NestedScrollConnection = object : NestedScrollConnection {
         override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+            if (source == NestedScrollSource.UserInput && available.y != 0f) {
+                cancelSnap()
+            }
             // Collapse header first on downward swipe (negative y delta)
             if (available.y < 0f && maxOffsetPx > 0f && heightOffset > -maxOffsetPx) {
                 val prev = heightOffset
                 val next = (prev + available.y).coerceIn(-maxOffsetPx, 0f)
                 heightOffset = next
+                contentScrollOffset = 0f
                 return Offset(0f, next - prev)
             }
             return Offset.Zero
@@ -142,14 +191,19 @@ class OneCollapsingTopBarState internal constructor(
             available: Offset,
             source: NestedScrollSource,
         ): Offset {
-            // Track inner content scroll offset accurately from what the child actually consumed
-            if (consumed.y != 0f) {
+            if (maxOffsetPx > 0f && heightOffset > -maxOffsetPx + 0.5f) {
+                contentScrollOffset = 0f
+            } else if (consumed.y != 0f) {
+                // Track inner content scroll offset accurately from what the child actually consumed
                 contentScrollOffset = (contentScrollOffset - consumed.y).coerceAtLeast(0f)
             }
             // When child reached the top and still has upward pull (positive available.y), expand header
             if (available.y > 0f) {
                 contentScrollOffset = 0f
                 if (maxOffsetPx > 0f && heightOffset < 0f) {
+                    if (source == NestedScrollSource.UserInput) {
+                        cancelSnap()
+                    }
                     val prev = heightOffset
                     val next = (prev + available.y).coerceIn(-maxOffsetPx, 0f)
                     heightOffset = next
@@ -160,24 +214,68 @@ class OneCollapsingTopBarState internal constructor(
         }
 
         override suspend fun onPreFling(available: Velocity): Velocity {
+            cancelSnap()
             lastFlingVelocityY = available.y
+            if (maxOffsetPx <= 0.5f) return Velocity.Zero
+
+            val safeDensity = density.coerceAtLeast(0.5f)
+            val vyDpPerSec = available.y / safeDensity
+            val canCollapse = heightOffset > -maxOffsetPx + 0.5f
+            val isMidHeader = heightOffset < -0.5f && heightOffset > -maxOffsetPx + 0.5f
+
+            if (canCollapse && available.y < 0f) {
+                // Match One UI 9 SeslAppBarLayout: moderate flicks from expanded/mid-collapse
+                // snap cleanly to the collapsed header without blasting past the top cards.
+                if (abs(vyDpPerSec) <= AbsorbCollapseMaxVelocityDpPerSec) {
+                    val shouldCollapse = vyDpPerSec <= -SnapVelocityDpPerSec || collapsedFraction >= 0.5f
+                    launchSnap(collapsed = shouldCollapse)
+                    return Velocity(0f, available.y)
+                }
+                // Only very fast flings carry residual velocity into the inner list.
+                val remainingFraction = (1f - collapsedFraction).coerceIn(0f, 1f)
+                val collapseBudgetY = -(AbsorbCollapsePortionDpPerSec * safeDensity * remainingFraction)
+                return Velocity(0f, collapseBudgetY.coerceAtLeast(available.y))
+            }
+
+            if (isMidHeader && available.y >= 0f) {
+                val shouldCollapse = if (vyDpPerSec >= SnapVelocityDpPerSec) {
+                    false
+                } else {
+                    collapsedFraction >= 0.5f
+                }
+                launchSnap(collapsed = shouldCollapse)
+                return Velocity(0f, available.y)
+            }
+
             return Velocity.Zero
         }
 
         override suspend fun onPostFling(consumed: Velocity, available: Velocity): Velocity {
-            // Snap cleanly if header stopped mid-collapse (velocity bias + 50% threshold)
-            if (maxOffsetPx > 0f && heightOffset < -0.5f && heightOffset > -maxOffsetPx + 0.5f) {
-                val vy = if (kotlin.math.abs(lastFlingVelocityY) > 10f) lastFlingVelocityY else available.y
+            // Snap cleanly if header stopped mid-collapse (e.g. after scrolling back to top)
+            if (snapJob?.isActive != true &&
+                maxOffsetPx > 0f &&
+                heightOffset < -0.5f &&
+                heightOffset > -maxOffsetPx + 0.5f
+            ) {
+                val safeDensity = density.coerceAtLeast(0.5f)
+                val vy = if (abs(lastFlingVelocityY) > 10f) lastFlingVelocityY else available.y
+                val vyDpPerSec = vy / safeDensity
                 val shouldCollapse = when {
-                    vy < -320f -> true
-                    vy > 320f -> false
+                    vyDpPerSec <= -SnapVelocityDpPerSec -> true
+                    vyDpPerSec >= SnapVelocityDpPerSec -> false
                     else -> collapsedFraction >= 0.5f
                 }
-                scope.launch { animateTo(collapsed = shouldCollapse) }
+                launchSnap(collapsed = shouldCollapse)
             }
             lastFlingVelocityY = 0f
             return Velocity.Zero
         }
+    }
+
+    internal companion object {
+        const val SnapVelocityDpPerSec: Float = 350f
+        const val AbsorbCollapseMaxVelocityDpPerSec: Float = 2200f
+        const val AbsorbCollapsePortionDpPerSec: Float = 1800f
     }
 }
 
@@ -197,11 +295,12 @@ fun rememberOneCollapsingTopBarState(
         if (!expandable) 0f
         else with(density) { (expandedHeight - collapsedHeight).coerceAtLeast(0.dp).toPx() }
     }
-    return remember(maxOffsetPx) {
+    return remember(maxOffsetPx, density.density) {
         OneCollapsingTopBarState(
             maxOffsetPx = maxOffsetPx,
             scope = scope,
             initialCollapsed = initialCollapsed || !expandable,
+            density = density.density,
         )
     }
 }
@@ -361,6 +460,11 @@ fun OneScaffold(
     headerTitleColor: Color = OneTheme.colors.headerTitle,
     enableEdgeFade: Boolean = true,
     bottomBarReservedHeight: Dp = if (bottomBar != null) 76.dp else 0.dp,
+    bottomBarBehavior: OneBottomBarBehavior = OneBottomBarBehavior.HideOnFastDownScroll,
+    scrollChromeState: OneScrollChromeState = rememberOneScrollChromeState(behavior = bottomBarBehavior),
+    hideTopBarOnFastDownScroll: Boolean = false,
+    onGoToTop: (() -> Unit)? = null,
+    goToTopContentDescription: String = "先頭へ戻る",
     content: @Composable (PaddingValues) -> Unit,
 ) {
     val colors = OneTheme.colors
@@ -378,26 +482,51 @@ fun OneScaffold(
     }
 
     val collapseFraction = topBarState.collapsedFraction
-    val floatingActive = topBarStyle == OneTopBarStyle.FloatingOnScroll && topBarState.isFloatingActive
-    val floatingProgress by animateFloatAsState(
-        targetValue = if (floatingActive) 1f else 0f,
-        animationSpec = tween(durationMillis = 220, easing = OneMotion.EaseOut),
-        label = "oneFloatingToolbarProgress",
-    )
+    val floatStartPx = with(density) { 2.dp.toPx() }
+    val titleFadeEndPx = with(density) { 16.dp.toPx() }
+    val floatFullPx = with(density) { 26.dp.toPx() }
+    val scrollTitleFade = if (topBarStyle == OneTopBarStyle.FloatingOnScroll && collapseFraction >= 0.99f) {
+        ((topBarState.contentScrollOffset - floatStartPx) / (titleFadeEndPx - floatStartPx)).coerceIn(0f, 1f)
+    } else {
+        0f
+    }
+    val floatingProgress = if (topBarStyle == OneTopBarStyle.FloatingOnScroll && collapseFraction >= 0.99f) {
+        ((topBarState.contentScrollOffset - floatStartPx) / (floatFullPx - floatStartPx)).coerceIn(0f, 1f)
+    } else {
+        0f
+    }
 
-    // Large title fades out between 0%..55% collapse; compact title fades in 55%..100% (then fades out if floating)
+    // Large title fades out between 0%..55% collapse; compact title fades in 50%..100%
+    // and dissolves immediately with scroll (2..16dp) before scrolled cards reach the top bar.
     val largeTitleAlpha = (1f - (collapseFraction / 0.55f)).coerceIn(0f, 1f)
     val compactTitleBaseAlpha = if (!expandable) 1f else ((collapseFraction - 0.50f) / 0.50f).coerceIn(0f, 1f)
-    val compactTitleAlpha = compactTitleBaseAlpha * (1f - floatingProgress)
+    val compactTitleAlpha = compactTitleBaseAlpha * (1f - scrollTitleFade)
+    val compactTitleTranslationY = -with(density) { 8.dp.toPx() } * scrollTitleFade
 
     val topPaddingForContent = statusBarTop + currentHeaderHeightDp
     val bottomPaddingForContent = navBarBottom + bottomBarReservedHeight + 16.dp
+    var measuredBottomBarHeightPx by remember { mutableIntStateOf(0) }
+    val isChromeHidden = scrollChromeState.isBottomBarHidden
+    val topChromeVisible = !(
+        hideTopBarOnFastDownScroll &&
+            topBarStyle == OneTopBarStyle.FloatingOnScroll &&
+            isChromeHidden
+        )
+    val topChromeAlpha by animateFloatAsState(
+        targetValue = if (topChromeVisible) 1f else 0f,
+        animationSpec = tween(
+            durationMillis = if (topChromeVisible) 220 else 140,
+            easing = OneMotion.EaseOut,
+        ),
+        label = "oneTopChromeAlpha",
+    )
 
     Box(
         modifier = modifier
             .fillMaxSize()
             .background(containerColor)
-            .nestedScroll(topBarState.nestedScrollConnection),
+            .nestedScroll(topBarState.nestedScrollConnection)
+            .oneObserveScrollChrome(scrollChromeState),
     ) {
         // Main scrollable content layer
         content(
@@ -409,11 +538,13 @@ fun OneScaffold(
 
         // Top edge gradient fade (One UI 9 signature dissolve under status bar when scrolled)
         if (enableEdgeFade && topBarStyle == OneTopBarStyle.FloatingOnScroll) {
-            val fadeAlpha = if (expandable) {
-                (collapseFraction * 0.4f + floatingProgress * 0.6f).coerceIn(0f, 1f)
-            } else {
-                floatingProgress
-            }
+            val fadeAlpha = (
+                if (expandable) {
+                    (collapseFraction * 0.4f + floatingProgress * 0.6f).coerceIn(0f, 1f)
+                } else {
+                    floatingProgress
+                }
+                ) * topChromeAlpha
             if (fadeAlpha > 0.01f) {
                 Box(
                     modifier = Modifier
@@ -497,7 +628,7 @@ fun OneScaffold(
         // Compact / Floating Toolbar Row (sits at bottom of collapsing header, pins under status bar)
         val toolbarTopOffset = statusBarTop + (currentHeaderHeightDp - collapsedBarHeight).coerceAtLeast(0.dp)
         val hasBack = onNavigateBack != null || navigationIcon != null
-        val isFloatingNow = floatingProgress > 0.45f
+        val isFloatingNow = floatingProgress > 0.35f
 
         Row(
             modifier = Modifier
@@ -505,7 +636,8 @@ fun OneScaffold(
                 .padding(top = toolbarTopOffset)
                 .height(collapsedBarHeight)
                 .padding(horizontal = dimens.floatingToolbarHorizontalMargin)
-                .align(Alignment.TopCenter),
+                .align(Alignment.TopCenter)
+                .graphicsLayer { alpha = topChromeAlpha },
             verticalAlignment = Alignment.CenterVertically,
         ) {
             // Left: Back button or custom navigation icon (transforms into 48dp floating circle on scroll)
@@ -555,7 +687,10 @@ fun OneScaffold(
             Box(
                 modifier = Modifier
                     .weight(1f)
-                    .graphicsLayer { alpha = compactTitleAlpha },
+                    .graphicsLayer {
+                        alpha = compactTitleAlpha
+                        translationY = compactTitleTranslationY
+                    },
                 contentAlignment = Alignment.CenterStart,
             ) {
                 if (compactTitleAlpha > 0.01f) {
@@ -620,33 +755,76 @@ fun OneScaffold(
             }
         }
 
-        // Bottom Bar slot (e.g. OneFloatingBottomBar) with soft bottom edge fade behind it
+        // Bottom Bar slot (tab bar, floating search pill, action bar, etc.) with soft bottom edge fade
         if (bottomBar != null) {
             if (enableEdgeFade) {
-                Box(
+                OneScrollChromeVisibility(
+                    state = scrollChromeState,
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
-                        .fillMaxWidth()
-                        .height(navBarBottom + bottomBarReservedHeight + 20.dp)
-                        .background(
-                            Brush.verticalGradient(
-                                0.0f to Color.Transparent,
-                                0.50f to containerColor.copy(alpha = 0.65f),
-                                0.85f to containerColor.copy(alpha = 0.94f),
-                                1.0f to containerColor,
+                        .fillMaxWidth(),
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(navBarBottom + bottomBarReservedHeight + 20.dp)
+                            .background(
+                                Brush.verticalGradient(
+                                    0.0f to Color.Transparent,
+                                    0.50f to containerColor.copy(alpha = 0.65f),
+                                    0.85f to containerColor.copy(alpha = 0.94f),
+                                    1.0f to containerColor,
+                                ),
                             ),
-                        ),
-                )
+                    )
+                }
             }
-            Box(
+            OneScrollChromeVisibility(
+                state = scrollChromeState,
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .fillMaxWidth()
                     .padding(bottom = navBarBottom + dimens.floatingBottomBarBottomMargin),
-                contentAlignment = Alignment.Center,
             ) {
-                bottomBar()
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .onSizeChanged { size ->
+                            if (size.height > 0) measuredBottomBarHeightPx = size.height
+                        },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    bottomBar()
+                }
             }
+        }
+
+        // Go-To-Top (^) Floating Button (centered 8dp directly above the measured floating bottom bar/search pill)
+        if (onGoToTop != null) {
+            val activeBottomBarHeight = if (measuredBottomBarHeightPx > 0) {
+                with(density) { measuredBottomBarHeightPx.toDp() }
+            } else {
+                dimens.floatingBottomBarHeight
+            }
+            val goToTopBottomPadding = if (bottomBar != null) {
+                navBarBottom +
+                    dimens.floatingBottomBarBottomMargin +
+                    activeBottomBarHeight +
+                    dimens.goToTopButtonBottomSpacing
+            } else {
+                navBarBottom + 16.dp
+            }
+            OneGoToTopButton(
+                visible = scrollChromeState.isGoToTopVisible,
+                onClick = {
+                    scrollChromeState.onGoToTopTriggered()
+                    onGoToTop()
+                },
+                contentDescription = goToTopContentDescription,
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(bottom = goToTopBottomPadding),
+            )
         }
     }
 }

@@ -39,6 +39,8 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import io.github.fun7772ei.onecompose.scaffold.OneScrollChromeState
+import io.github.fun7772ei.onecompose.scaffold.OneScrollChromeVisibility
 import io.github.fun7772ei.onecompose.surface.OneFloatingSurface
 import io.github.fun7772ei.onecompose.theme.OneIcons
 import io.github.fun7772ei.onecompose.theme.OneTheme
@@ -67,7 +69,23 @@ fun OneSearchBar(
         )
     },
     trailingContent: (@Composable () -> Unit)? = null,
+    scrollChromeState: OneScrollChromeState? = null,
 ) {
+    if (scrollChromeState != null) {
+        OneScrollChromeVisibility(state = scrollChromeState, modifier = modifier) {
+            OneSearchBar(
+                query = query,
+                onQueryChange = onQueryChange,
+                placeholder = placeholder,
+                enabled = enabled,
+                onSearch = onSearch,
+                leadingContent = leadingContent,
+                trailingContent = trailingContent,
+                scrollChromeState = null,
+            )
+        }
+        return
+    }
     val colors = OneTheme.colors
     val typography = OneTheme.typography
     val dimens = OneTheme.dimens
@@ -166,7 +184,22 @@ fun OneFloatingSearchPill(
         )
     },
     trailingAction: (@Composable () -> Unit)? = null,
+    scrollChromeState: OneScrollChromeState? = null,
 ) {
+    if (scrollChromeState != null) {
+        OneScrollChromeVisibility(state = scrollChromeState, modifier = modifier) {
+            OneFloatingSearchPill(
+                placeholder = placeholder,
+                onClick = onClick,
+                width = width,
+                height = height,
+                leadingIcon = leadingIcon,
+                trailingAction = trailingAction,
+                scrollChromeState = null,
+            )
+        }
+        return
+    }
     val colors = OneTheme.colors
     val interactionSource = remember { MutableInteractionSource() }
 

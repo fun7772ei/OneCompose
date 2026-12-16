@@ -45,7 +45,16 @@ data class OneDimens(
     val floatingBottomBarHeight: Dp = 56.dp,
     val floatingBottomBarBottomMargin: Dp = 8.dp,
     val floatingBottomBarItemSize: Dp = 48.dp,
-    val floatingBottomBarHorizontalPadding: Dp = 5.dp,
+    val floatingBottomBarHorizontalPadding: Dp = 4.dp,
+    val floatingBottomBarPillInset: Dp = 4.dp,
+    val floatingBottomBarIconSize: Dp = 24.dp,
+    val floatingBottomBarLabeledPitch: Dp = 72.dp,
+    val floatingBottomBarIconOnlyPitch: Dp = 56.dp,
+    val floatingBottomBarItemGap: Dp = 8.dp,
+
+    // Go-To-Top (^) Floating Button (measured 105px = 40.0dp diameter, 22px = 8.4dp above tab bar)
+    val goToTopButtonSize: Dp = 40.dp,
+    val goToTopButtonBottomSpacing: Dp = 8.dp,
 
     // Controls
     val switchTrackWidth: Dp = 33.dp,

@@ -2,6 +2,7 @@ package io.github.fun7772ei.onecompose.theme
 
 import androidx.compose.material3.Typography
 import androidx.compose.runtime.Immutable
+import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -134,15 +135,16 @@ fun oneTypography(fonts: OneFonts = OneFonts()): OneTypography {
         ),
         bottomBarLabel = TextStyle(
             fontFamily = bodyFamily,
-            fontWeight = FontWeight.Medium,
-            fontSize = 11.sp,
-            lineHeight = 14.sp,
+            fontWeight = FontWeight.Normal,
+            fontSize = 10.sp,
+            lineHeight = 13.sp,
         ),
         badge = TextStyle(
             fontFamily = bodyFamily,
             fontWeight = FontWeight.Bold,
             fontSize = 10.sp,
             lineHeight = 12.sp,
+            platformStyle = PlatformTextStyle(includeFontPadding = false),
         ),
     )
 }
