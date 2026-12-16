@@ -6,7 +6,7 @@
 
 | 環境 | Maven 座標 |
 | :--- | :--- |
-| ローカル開発 | `io.github.fun7772ei:onecompose:1.0.0-SNAPSHOT` |
+| ローカル開発 | `io.github.fun7772ei:onecompose:1.2.0-SNAPSHOT` |
 | JitPack | `com.github.fun7772ei:OneCompose:<tag-or-commit-sha>` |
 
 `jitpack.yml` は `openjdk17` を選択し、`scripts/jitpack-prepare.sh` で Android SDK Platform 36 および Build Tools 35.0.0 のライセンス受諾と導入を確認したうえで `sh gradlew :onecompose:publishReleasePublicationToMavenLocal` を実行します。
@@ -36,7 +36,7 @@ dependencyResolutionManagement {
 
 ```kotlin
 dependencies {
-    implementation("com.github.fun7772ei:OneCompose:v1.1.0") // または固定 commit SHA
+    implementation("com.github.fun7772ei:OneCompose:v1.2.0") // または固定 commit SHA
 }
 ```
 
@@ -68,7 +68,7 @@ maven {
 .\scripts\verify-jitpack.ps1
 
 # 公開済みタグ / コミット SHA を JitPack リモートから取得して検証する場合
-.\scripts\verify-jitpack.ps1 -Revision 'v1.1.0'
+.\scripts\verify-jitpack.ps1 -Revision 'v1.2.0'
 ```
 
 `verification/consumer` には OneCompose のソースコードも `project(":onecompose")` 依存も含まれておらず、発行された AAR と POM の推移依存だけで Android アプリがビルドできることを保証します。

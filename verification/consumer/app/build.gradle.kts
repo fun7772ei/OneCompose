@@ -5,7 +5,7 @@ plugins {
 }
 
 val oneComposeCoord = providers.gradleProperty("onecompose.coordinate")
-    .getOrElse("io.github.fun7772ei:onecompose:1.1.0-SNAPSHOT")
+    .getOrElse("io.github.fun7772ei:onecompose:1.2.0-SNAPSHOT")
 
 android {
     namespace = "io.github.fun7772ei.onecompose.consumer"

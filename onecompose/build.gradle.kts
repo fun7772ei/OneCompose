@@ -11,7 +11,7 @@ fun jitPackCoordinate(name: String): String = providers.environmentVariable(name
     ?: throw GradleException("JitPack must supply $name")
 
 group = if (isJitPack) jitPackCoordinate("GROUP") else "io.github.fun7772ei"
-version = if (isJitPack) jitPackCoordinate("VERSION") else "1.1.0-SNAPSHOT"
+version = if (isJitPack) jitPackCoordinate("VERSION") else "1.2.0-SNAPSHOT"
 val publishedArtifactId = if (isJitPack) jitPackCoordinate("ARTIFACT") else "onecompose"
 
 android {
