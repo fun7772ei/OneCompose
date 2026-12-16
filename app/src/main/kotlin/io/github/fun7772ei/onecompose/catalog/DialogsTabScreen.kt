@@ -17,6 +17,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -33,7 +34,10 @@ import io.github.fun7772ei.onecompose.dialog.OnePopupMenuItem
 import io.github.fun7772ei.onecompose.dialog.OneToastBanner
 import io.github.fun7772ei.onecompose.navigation.OneMainTabs
 import io.github.fun7772ei.onecompose.navigation.OneSubTabs
+import io.github.fun7772ei.onecompose.scaffold.OneBottomBarBehavior
 import io.github.fun7772ei.onecompose.scaffold.OneScaffold
+import io.github.fun7772ei.onecompose.scaffold.rememberOneCollapsingTopBarState
+import kotlinx.coroutines.launch
 import io.github.fun7772ei.onecompose.settings.OneSettingsGroup
 import io.github.fun7772ei.onecompose.settings.OneSettingsItem
 import io.github.fun7772ei.onecompose.surface.OneCard
@@ -43,6 +47,7 @@ import io.github.fun7772ei.onecompose.theme.OneTheme
 @Composable
 fun DialogsTabScreen(
     bottomBar: @Composable () -> Unit,
+    bottomBarBehavior: OneBottomBarBehavior = OneBottomBarBehavior.HideOnFastDownScroll,
 ) {
     var showThreeButtonDialog by rememberSaveable { mutableStateOf(false) }
     var showConfirmDialog by rememberSaveable { mutableStateOf(false) }
@@ -57,12 +62,23 @@ fun DialogsTabScreen(
     var subTabIndex by rememberSaveable { mutableIntStateOf(0) }
     var mainTabIndex by rememberSaveable { mutableIntStateOf(0) }
     var toastText by remember { mutableStateOf<String?>(null) }
+    val scrollState = rememberScrollState()
+    val topBarState = rememberOneCollapsingTopBarState(expandable = true)
+    val scope = rememberCoroutineScope()
 
     OneScaffold(
         title = "ダイアログ＆タブ",
         subtitle = "下寄せダイアログ・ポップアップ・検索バー・タブ",
         collapsedTitle = "ダイアログ",
         expandable = true,
+        topBarState = topBarState,
+        bottomBarBehavior = bottomBarBehavior,
+        onGoToTop = {
+            scope.launch {
+                scrollState.animateScrollTo(0)
+                topBarState.animateTo(collapsed = false)
+            }
+        },
         bottomBar = bottomBar,
         snackbarHost = {
             toastText?.let { msg ->
@@ -77,7 +93,7 @@ fun DialogsTabScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .verticalScroll(rememberScrollState())
+                .verticalScroll(scrollState)
                 .padding(innerPadding),
             verticalArrangement = Arrangement.spacedBy(OneTheme.dimens.cardGroupSpacing),
         ) {

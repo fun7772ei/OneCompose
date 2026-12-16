@@ -17,6 +17,7 @@ import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Dashboard
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.LockClock
+import androidx.compose.material.icons.outlined.PhotoLibrary
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Smartphone
 import androidx.compose.material3.Icon
@@ -25,6 +26,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -35,9 +37,12 @@ import io.github.fun7772ei.onecompose.dialog.OnePopupMenu
 import io.github.fun7772ei.onecompose.dialog.OnePopupMenuItem
 import io.github.fun7772ei.onecompose.dialog.OneToastBanner
 import io.github.fun7772ei.onecompose.navigation.OneSegmentedTabs
+import io.github.fun7772ei.onecompose.scaffold.OneBottomBarBehavior
 import io.github.fun7772ei.onecompose.scaffold.OneScaffold
 import io.github.fun7772ei.onecompose.scaffold.OneTopBarAction
 import io.github.fun7772ei.onecompose.scaffold.OneTopBarStyle
+import io.github.fun7772ei.onecompose.scaffold.rememberOneCollapsingTopBarState
+import kotlinx.coroutines.launch
 import io.github.fun7772ei.onecompose.settings.OneSettingsGroup
 import io.github.fun7772ei.onecompose.settings.OneSettingsItem
 import io.github.fun7772ei.onecompose.settings.OneSettingsSwitchItem
@@ -55,6 +60,9 @@ fun HomeTabScreen(
     onFontModeChange: (CatalogFontMode) -> Unit,
     showNavLabels: Boolean,
     onShowNavLabelsChange: (Boolean) -> Unit,
+    hideBottomBarOnFastScroll: Boolean,
+    onHideBottomBarOnFastScrollChange: (Boolean) -> Unit,
+    bottomBarBehavior: OneBottomBarBehavior,
     onOpenSubScreen: (CatalogSubScreen) -> Unit,
     bottomBar: @Composable () -> Unit,
 ) {
@@ -62,6 +70,9 @@ fun HomeTabScreen(
     var showFontDialog by rememberSaveable { mutableStateOf(false) }
     var toastMessage by remember { mutableStateOf<String?>(null) }
     var pinnedMode by rememberSaveable { mutableStateOf(false) }
+    val scrollState = rememberScrollState()
+    val topBarState = rememberOneCollapsingTopBarState(expandable = true)
+    val scope = rememberCoroutineScope()
 
     val themeIndex = when (themeMode) {
         CatalogThemeMode.Light -> 0
@@ -75,6 +86,14 @@ fun HomeTabScreen(
         collapsedTitle = "ホーム",
         expandable = true,
         topBarStyle = if (pinnedMode) OneTopBarStyle.Pinned else OneTopBarStyle.FloatingOnScroll,
+        topBarState = topBarState,
+        bottomBarBehavior = bottomBarBehavior,
+        onGoToTop = {
+            scope.launch {
+                scrollState.animateScrollTo(0)
+                topBarState.animateTo(collapsed = false)
+            }
+        },
         actions = {
             OneTopBarAction(onClick = { toastMessage = "新規アクションをタップしました" }) {
                 Icon(
@@ -143,7 +162,7 @@ fun HomeTabScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .verticalScroll(rememberScrollState())
+                .verticalScroll(scrollState)
                 .padding(innerPadding),
             verticalArrangement = Arrangement.spacedBy(OneTheme.dimens.cardGroupSpacing),
         ) {
@@ -200,7 +219,7 @@ fun HomeTabScreen(
                 item("nav_labels") {
                     OneSettingsSwitchItem(
                         title = "下部バーにラベルを表示",
-                        summary = "OFF で One UI 9 時計アプリと同じアイコン専用ピル表示",
+                        summary = "ON（標準）でギャラリー・電話型（アイコン＋ラベル）、OFF で時計型（アイコン専用）",
                         checked = showNavLabels,
                         onCheckedChange = onShowNavLabelsChange,
                     )
@@ -213,6 +232,14 @@ fun HomeTabScreen(
                         onCheckedChange = { pinnedMode = it },
                     )
                 }
+                item("bottombar_autohide") {
+                    OneSettingsSwitchItem(
+                        title = "速い下スクロールで下部バーを隠す",
+                        summary = "ゆっくりスクロール時は残し、停止で即復帰（ギャラリー実測準拠）",
+                        checked = hideBottomBarOnFastScroll,
+                        onCheckedChange = onHideBottomBarOnFastScrollChange,
+                    )
+                }
             }
 
             // Full-screen template demos (with One UI 9 leading-icon inset dividers!)
@@ -220,6 +247,18 @@ fun HomeTabScreen(
                 title = "画面テンプレート検証",
                 dividerStartIndent = 56.dp,
             ) {
+                item("gallery") {
+                    OneSettingsItem(
+                        title = "ギャラリー風スクロール＆^ボタン検証",
+                        summary = "速い下フリックで自動非表示・停止で即復帰・40dp Go-To-Top (^)",
+                        summaryHighlight = false,
+                        badgeText = "NEW",
+                        leadingContent = {
+                            Icon(Icons.Outlined.PhotoLibrary, contentDescription = null, modifier = Modifier.size(22.dp))
+                        },
+                        onClick = { onOpenSubScreen(CatalogSubScreen.GalleryScrollDemo) },
+                    )
+                }
                 item("lockwidget") {
                     OneSettingsItem(
                         title = "ロック画面ウィジェット（One UI 9）",

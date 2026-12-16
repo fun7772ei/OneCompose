@@ -45,6 +45,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -64,6 +65,8 @@ import io.github.fun7772ei.onecompose.navigation.OneNavigationDrawer
 import io.github.fun7772ei.onecompose.scaffold.OneFloatingIconButton
 import io.github.fun7772ei.onecompose.scaffold.OneScaffold
 import io.github.fun7772ei.onecompose.scaffold.OneTopBarAction
+import io.github.fun7772ei.onecompose.scaffold.rememberOneCollapsingTopBarState
+import kotlinx.coroutines.launch
 import io.github.fun7772ei.onecompose.surface.OneCard
 import io.github.fun7772ei.onecompose.surface.OneDismissibleBanner
 import io.github.fun7772ei.onecompose.surface.OneDivider
@@ -178,10 +181,21 @@ fun DashboardDemoScreen(
             )
         },
     ) {
+        val scrollState = rememberScrollState()
+        val topBarState = rememberOneCollapsingTopBarState(expandable = false)
+        val scope = rememberCoroutineScope()
+
         OneScaffold(
             title = "ダッシュボード",
             subtitle = "デバイスケア・Health・Reminder 統合デモ",
             expandable = false,
+            topBarState = topBarState,
+            onGoToTop = {
+                scope.launch {
+                    scrollState.animateScrollTo(0)
+                    topBarState.animateTo(collapsed = false)
+                }
+            },
             navigationIcon = {
                 OneFloatingIconButton(
                     onClick = { drawerOpen = true },
@@ -225,7 +239,7 @@ fun DashboardDemoScreen(
             Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .verticalScroll(rememberScrollState())
+                    .verticalScroll(scrollState)
                     .padding(innerPadding),
                 verticalArrangement = Arrangement.spacedBy(OneTheme.dimens.cardGroupSpacing),
             ) {

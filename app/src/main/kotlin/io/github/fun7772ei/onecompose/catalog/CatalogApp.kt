@@ -21,6 +21,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import io.github.fun7772ei.onecompose.navigation.OneFloatingBottomBar
 import io.github.fun7772ei.onecompose.navigation.OneNavItem
+import io.github.fun7772ei.onecompose.scaffold.OneBottomBarBehavior
 
 enum class CatalogSubScreen {
     None,
@@ -30,6 +31,7 @@ enum class CatalogSubScreen {
     DashboardDemo,
     DrawerDemo,
     LockWidgetDemo,
+    GalleryScrollDemo,
     AboutDemo,
 }
 
@@ -56,13 +58,20 @@ fun CatalogApp(
         "dashboard" -> CatalogSubScreen.DashboardDemo
         "drawer" -> CatalogSubScreen.DrawerDemo
         "lockwidget" -> CatalogSubScreen.LockWidgetDemo
+        "gallery" -> CatalogSubScreen.GalleryScrollDemo
         "about" -> CatalogSubScreen.AboutDemo
         else -> CatalogSubScreen.None
     }
 
     var selectedTab by rememberSaveable { mutableIntStateOf(startTab) }
     var subScreen by rememberSaveable { mutableStateOf(startSub) }
-    var showNavLabels by rememberSaveable { mutableStateOf(false) }
+    var showNavLabels by rememberSaveable { mutableStateOf(true) }
+    var hideBottomBarOnFastScroll by rememberSaveable { mutableStateOf(true) }
+    val bottomBarBehavior = if (hideBottomBarOnFastScroll) {
+        OneBottomBarBehavior.HideOnFastDownScroll
+    } else {
+        OneBottomBarBehavior.AlwaysVisible
+    }
 
     BackHandler(enabled = subScreen != CatalogSubScreen.None) {
         subScreen = CatalogSubScreen.None
@@ -120,6 +129,10 @@ fun CatalogApp(
                 onNavigateBack = { subScreen = CatalogSubScreen.None },
             )
 
+            CatalogSubScreen.GalleryScrollDemo -> GalleryScrollDemoScreen(
+                onNavigateBack = { subScreen = CatalogSubScreen.None },
+            )
+
             CatalogSubScreen.AboutDemo -> AboutDemoScreen(
                 onNavigateBack = { subScreen = CatalogSubScreen.None },
             )
@@ -134,17 +147,27 @@ fun CatalogApp(
                     onFontModeChange = onFontModeChange,
                     showNavLabels = showNavLabels,
                     onShowNavLabelsChange = { showNavLabels = it },
+                    hideBottomBarOnFastScroll = hideBottomBarOnFastScroll,
+                    onHideBottomBarOnFastScrollChange = { hideBottomBarOnFastScroll = it },
+                    bottomBarBehavior = bottomBarBehavior,
                     onOpenSubScreen = { subScreen = it },
                     bottomBar = bottomBar,
                 )
 
-                1 -> ControlsTabScreen(bottomBar = bottomBar)
-                2 -> DialogsTabScreen(bottomBar = bottomBar)
+                1 -> ControlsTabScreen(
+                    bottomBar = bottomBar,
+                    bottomBarBehavior = bottomBarBehavior,
+                )
+                2 -> DialogsTabScreen(
+                    bottomBar = bottomBar,
+                    bottomBarBehavior = bottomBarBehavior,
+                )
                 else -> DisplaySettingsDemoScreen(
                     onNavigateBack = null,
                     themeMode = themeMode,
                     onThemeModeChange = onThemeModeChange,
                     bottomBar = bottomBar,
+                    bottomBarBehavior = bottomBarBehavior,
                 )
             }
         }

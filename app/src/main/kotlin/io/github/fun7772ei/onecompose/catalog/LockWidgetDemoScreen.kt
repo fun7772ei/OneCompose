@@ -26,6 +26,7 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -49,6 +50,8 @@ import io.github.fun7772ei.onecompose.lockwidget.OneLockWidgetUpdater
 import io.github.fun7772ei.onecompose.lockwidget.OneLockWidgetWallpaperFrame
 import io.github.fun7772ei.onecompose.navigation.OneSegmentedTabs
 import io.github.fun7772ei.onecompose.scaffold.OneScaffold
+import io.github.fun7772ei.onecompose.scaffold.rememberOneCollapsingTopBarState
+import kotlinx.coroutines.launch
 import io.github.fun7772ei.onecompose.settings.OneSettingsGroup
 import io.github.fun7772ei.onecompose.settings.OneSettingsItem
 import io.github.fun7772ei.onecompose.settings.OneSettingsSliderItem
@@ -111,11 +114,22 @@ fun LockWidgetDemoScreen(
         OneLockWidgetUpdater.getInstalledWidgetIds(context, CatalogLockWideWidgetProvider::class.java).size
     }
 
+    val scrollState = rememberScrollState()
+    val topBarState = rememberOneCollapsingTopBarState(expandable = false)
+    val scope = rememberCoroutineScope()
+
     OneScaffold(
         title = "ロック画面ウィジェット",
         subtitle = "One UI 9 Complication / Monotone",
         expandable = false,
+        topBarState = topBarState,
         onNavigateBack = onNavigateBack,
+        onGoToTop = {
+            scope.launch {
+                scrollState.animateScrollTo(0)
+                topBarState.animateTo(collapsed = false)
+            }
+        },
         snackbarHost = {
             toastMessage?.let { msg ->
                 OneToastBanner(
@@ -129,7 +143,7 @@ fun LockWidgetDemoScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .verticalScroll(rememberScrollState())
+                .verticalScroll(scrollState)
                 .padding(innerPadding),
             verticalArrangement = Arrangement.spacedBy(OneTheme.dimens.cardGroupSpacing),
         ) {

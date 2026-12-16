@@ -27,6 +27,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -46,7 +47,10 @@ import io.github.fun7772ei.onecompose.control.OnePrimaryButton
 import io.github.fun7772ei.onecompose.control.OneTextButton
 import io.github.fun7772ei.onecompose.control.OneTonalButton
 import io.github.fun7772ei.onecompose.theme.OneIcons
+import io.github.fun7772ei.onecompose.scaffold.OneBottomBarBehavior
 import io.github.fun7772ei.onecompose.scaffold.OneScaffold
+import io.github.fun7772ei.onecompose.scaffold.rememberOneCollapsingTopBarState
+import kotlinx.coroutines.launch
 import io.github.fun7772ei.onecompose.settings.OneSettingsCheckboxItem
 import io.github.fun7772ei.onecompose.settings.OneSettingsGroup
 import io.github.fun7772ei.onecompose.settings.OneSettingsRadioItem
@@ -62,6 +66,7 @@ import kotlin.math.roundToInt
 @Composable
 fun ControlsTabScreen(
     bottomBar: @Composable () -> Unit,
+    bottomBarBehavior: OneBottomBarBehavior = OneBottomBarBehavior.HideOnFastDownScroll,
 ) {
     var sw1 by rememberSaveable { mutableStateOf(true) }
     var sw2 by rememberSaveable { mutableStateOf(false) }
@@ -72,18 +77,29 @@ fun ControlsTabScreen(
     var brightness by rememberSaveable { mutableFloatStateOf(0.65f) }
     var stepLevel by rememberSaveable { mutableFloatStateOf(3f) }
     var clickCount by rememberSaveable { mutableIntStateOf(0) }
+    val scrollState = rememberScrollState()
+    val topBarState = rememberOneCollapsingTopBarState(expandable = true)
+    val scope = rememberCoroutineScope()
 
     OneScaffold(
         title = "コントロール",
         subtitle = "スイッチ・ラジオ・正円チェック・スライダー・ボタン",
         collapsedTitle = "部品",
         expandable = true,
+        topBarState = topBarState,
+        bottomBarBehavior = bottomBarBehavior,
+        onGoToTop = {
+            scope.launch {
+                scrollState.animateScrollTo(0)
+                topBarState.animateTo(collapsed = false)
+            }
+        },
         bottomBar = bottomBar,
     ) { innerPadding ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .verticalScroll(rememberScrollState())
+                .verticalScroll(scrollState)
                 .padding(innerPadding),
             verticalArrangement = Arrangement.spacedBy(OneTheme.dimens.cardGroupSpacing),
         ) {

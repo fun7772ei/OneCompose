@@ -38,6 +38,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -70,8 +71,11 @@ import io.github.fun7772ei.onecompose.navigation.OneBottomAction
 import io.github.fun7772ei.onecompose.navigation.OneFloatingActionBar
 import io.github.fun7772ei.onecompose.navigation.OneFloatingDualActionBar
 import io.github.fun7772ei.onecompose.navigation.OneSubTabs
+import io.github.fun7772ei.onecompose.scaffold.OneBottomBarBehavior
 import io.github.fun7772ei.onecompose.scaffold.OneScaffold
 import io.github.fun7772ei.onecompose.scaffold.OneTopBarStyle
+import io.github.fun7772ei.onecompose.scaffold.rememberOneCollapsingTopBarState
+import kotlinx.coroutines.launch
 import io.github.fun7772ei.onecompose.settings.OneRelatedLink
 import io.github.fun7772ei.onecompose.settings.OneSettingsGroup
 import io.github.fun7772ei.onecompose.settings.OneSettingsItem
@@ -95,6 +99,7 @@ fun DisplaySettingsDemoScreen(
     themeMode: CatalogThemeMode,
     onThemeModeChange: (CatalogThemeMode) -> Unit,
     bottomBar: (@Composable () -> Unit)? = null,
+    bottomBarBehavior: OneBottomBarBehavior = OneBottomBarBehavior.HideOnFastDownScroll,
 ) {
     var brightness by rememberSaveable { mutableFloatStateOf(0.58f) }
     var adaptiveBrightness by rememberSaveable { mutableStateOf(true) }
@@ -114,6 +119,7 @@ fun DisplaySettingsDemoScreen(
         topBarStyle = OneTopBarStyle.FloatingOnScroll,
         onNavigateBack = onNavigateBack,
         bottomBar = bottomBar,
+        bottomBarBehavior = bottomBarBehavior,
         snackbarHost = {
             toast?.let {
                 OneToastBanner(message = it, actionLabel = "OK", onActionClick = { toast = null })
@@ -374,18 +380,27 @@ fun SelectionModeDemoScreen(
 ) {
     val alarms = remember {
         mutableStateListOf(
+            "06:00" to false,
+            "06:30" to false,
             "06:45" to false,
             "07:00" to true,
             "07:10" to false,
             "07:15" to false,
             "07:30" to false,
+            "07:45" to true,
             "07:55" to false,
+            "08:15" to false,
+            "08:30" to false,
+            "09:00" to false,
         )
     }
     var selectMode by rememberSaveable { mutableStateOf(false) }
     val selectedIndices = remember { mutableStateListOf(0) }
     var masterEnabled by rememberSaveable { mutableStateOf(true) }
     var toast by remember { mutableStateOf<String?>(null) }
+    val scrollState = rememberScrollState()
+    val topBarState = rememberOneCollapsingTopBarState(expandable = true)
+    val scope = rememberCoroutineScope()
 
     val activeCount = alarms.count { it.second }
     val headerTitle = when {
@@ -398,7 +413,14 @@ fun SelectionModeDemoScreen(
         title = headerTitle,
         collapsedTitle = if (selectMode) "${selectedIndices.size}件選択" else "アラーム",
         expandable = true,
+        topBarState = topBarState,
         onNavigateBack = onNavigateBack,
+        onGoToTop = {
+            scope.launch {
+                scrollState.animateScrollTo(0)
+                topBarState.animateTo(collapsed = false)
+            }
+        },
         actions = {
             Box(
                 modifier = Modifier
@@ -444,7 +466,7 @@ fun SelectionModeDemoScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .verticalScroll(rememberScrollState())
+                .verticalScroll(scrollState)
                 .padding(innerPadding),
             verticalArrangement = Arrangement.spacedBy(OneTheme.dimens.cardGroupSpacing),
         ) {
@@ -528,13 +550,25 @@ fun SearchAndTabsDemoScreen(
     val categories = listOf("すべて", "アジア", "ヨーロッパ", "北米", "オセアニア")
     val sampleCities = listOf(
         Triple("東京", "GMT+9", "アジア"),
+        Triple("大阪", "GMT+9", "アジア"),
+        Triple("札幌", "GMT+9", "アジア"),
+        Triple("福岡", "GMT+9", "アジア"),
         Triple("ソウル", "GMT+9", "アジア"),
+        Triple("台北", "GMT+8", "アジア"),
         Triple("シンガポール", "GMT+8", "アジア"),
+        Triple("バンコク", "GMT+7", "アジア"),
         Triple("ロンドン", "GMT+0", "ヨーロッパ"),
         Triple("パリ", "GMT+1", "ヨーロッパ"),
+        Triple("ベルリン", "GMT+1", "ヨーロッパ"),
+        Triple("チューリッヒ", "GMT+1", "ヨーロッパ"),
+        Triple("マドリード", "GMT+1", "ヨーロッパ"),
+        Triple("ローマ", "GMT+1", "ヨーロッパ"),
         Triple("ニューヨーク", "GMT-5", "北米"),
+        Triple("トロント", "GMT-5", "北米"),
+        Triple("シカゴ", "GMT-6", "北米"),
         Triple("サンフランシスコ", "GMT-8", "北米"),
         Triple("シドニー", "GMT+11", "オセアニア"),
+        Triple("オークランド", "GMT+13", "オセアニア"),
     ).filter { (city, _, region) ->
         (selectedRegion == "すべて" || region == selectedRegion) &&
             (query.isBlank() || city.contains(query, ignoreCase = true))
@@ -542,11 +576,26 @@ fun SearchAndTabsDemoScreen(
 
     val indexLetters = remember { listOf("あ", "か", "さ", "た", "な", "は", "ま", "ら", "A", "L", "N", "T") }
     var selectedIdx by rememberSaveable { mutableIntStateOf(0) }
+    val scrollState = rememberScrollState()
+    val topBarState = rememberOneCollapsingTopBarState(expandable = false)
+    val scope = rememberCoroutineScope()
 
     OneScaffold(
         title = "検索・チップ・タブ",
         expandable = false,
+        topBarState = topBarState,
         onNavigateBack = onNavigateBack,
+        bottomBarBehavior = if (searchActive) {
+            OneBottomBarBehavior.AlwaysVisible
+        } else {
+            OneBottomBarBehavior.HideOnFastDownScroll
+        },
+        onGoToTop = {
+            scope.launch {
+                scrollState.animateScrollTo(0)
+                topBarState.animateTo(collapsed = false)
+            }
+        },
         bottomBar = if (dockBottom) {
             {
                 if (searchActive) {
@@ -585,7 +634,7 @@ fun SearchAndTabsDemoScreen(
             Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .verticalScroll(rememberScrollState())
+                    .verticalScroll(scrollState)
                     .padding(innerPadding),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
