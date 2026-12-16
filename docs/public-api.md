@@ -17,12 +17,25 @@ fun OneTheme(
     colors: OneColors? = null,
     shapes: OneShapes = OneShapes(),
     dimens: OneDimens = OneDimens(),
+    blurEnabled: Boolean = true,
+    hapticsEnabled: Boolean = true,
+    useDeviceFont: Boolean = true,
     content: @Composable () -> Unit,
 )
 ```
 
-- `OneTheme.colors` / `OneTheme.typography` / `OneTheme.shapes` / `OneTheme.dimens` / `OneTheme.fonts` / `OneTheme.isDark` から現在のトークンを参照できます。
+- `OneTheme.colors` / `OneTheme.typography` / `OneTheme.shapes` / `OneTheme.dimens` / `OneTheme.fonts` / `OneTheme.isDark` / `OneTheme.blurEnabled` / `OneTheme.hapticsEnabled` / `OneTheme.haptics` から現在のトークン・ハプティクスを参照できます。
+- `blurEnabled = true`（既定）で `OneScaffold`・`OneNavigationDrawer` 配下のフローティングサーフェス、ポップアップ、ダイアログ、シートに Android 12+ `RenderEffect` リアルタイムぼかしを適用します（省電力・システムぼかし無効時は不透明フォールバック）。
+- `useDeviceFont = true`（既定）かつ `fonts` 未指定時、`oneDeviceFontFamily()`（`DeviceFontFamilyName("sec")`）を用いて Galaxy 端末では純正フォント、非 Samsung 端末では標準フォントへ自動フォールバックします。
 - 内部で `MaterialTheme` にも色を同期するため、必要に応じて標準 Material 3 部品を併用しても統一感を保ちます。
+
+### `OneHaptics` (`OneTheme.haptics`)
+
+`toggleOn()`, `toggleOff()`, `toggle(checked)`, `segmentTick()`, `tick()`, `click()`, `longPress()`, `confirm()`, `reject()` を公開。`OneSwitch` / `OneSlider` / `OneIndexScrollBar` では自動で発火し、長押し選択開始などではホストからも呼び出せます。
+
+### `OneBlurStyle` & `rememberOneBlurActive`
+
+`OneBlurStyle.FloatingChrome` / `Popup` / `Dialog` / `Drawer` でぼかし半径・Light/Dark ティント透明度を制御します。
 
 ### `OneFonts`
 
@@ -72,6 +85,7 @@ fun OneScaffold(
     snackbarHost: (@Composable () -> Unit)? = null,
     containerColor: Color = OneTheme.colors.background,
     headerTitleColor: Color = OneTheme.colors.headerTitle,
+    headerContainerColor: Color = containerColor,
     enableEdgeFade: Boolean = true,
     bottomBarReservedHeight: Dp = if (bottomBar != null) 76.dp else 0.dp,
     bottomBarBehavior: OneBottomBarBehavior = OneBottomBarBehavior.HideOnFastDownScroll,
@@ -150,8 +164,24 @@ fun OneNavigationDrawer(
 )
 ```
 
-- 左 `10.dp` マージン・四隅 `26.dp` 角丸の One UI 9 フローティングドロワー。
+- 左 `10.dp` マージン・四隅 `26.dp` 角丸・リアルタイム背景ぼかし・Predictive Back／左スワイプ指追従閉じ対応の One UI 9 フローティングドロワー。
 - 内部部品：`OneDrawerItem`, `OneDrawerDottedDivider`, `OneDrawerExpandableSection`。
+
+### `OnePredictiveBackHost` & `OneTransitions`
+
+```kotlin
+@Composable
+fun <T> OnePredictiveBackHost(
+    backStack: List<T>,
+    onBack: () -> Unit,
+    modifier: Modifier = Modifier,
+    key: (T) -> Any = { it as Any },
+    content: @Composable (T) -> Unit,
+)
+```
+
+- Navigation ライブラリ非依存の State-hoisted 画面遷移コンテナ（単一サブ画面用 `current, root` オーバーロードも提供）。One UI 9 実測の `350ms` 横スライド＋`-28%` 背面パララックス＋指追従 Predictive Back と `SaveableStateHolder` を標準統合。
+- `OneTransitions`: Navigation Compose `NavHost` や `AnimatedContent` 向けの `subScreenEnter()` / `subScreenExit()` / `subScreenPopEnter()` / `subScreenPopExit()` / `subScreenPushTransform()` / `subScreenPopTransform()` / `tabCrossfade()` プリセット。
 
 ---
 
@@ -162,7 +192,8 @@ fun OneNavigationDrawer(
 - `OneDivider` / `OneVerticalDivider`: `16.dp` インセット水平区切り線／`22.dp` 縦区切り線。
 - `OneSectionHeader` / `OneSectionHeaderAction` / `OneGroupFooter`: カード外の見出し・`>` や `全て消去` 付きヘッダー・補足文。
 - `OneEmptyState`: 中央アイコン＋タイトル＋説明文＋任意アクションの空状態表示。
-- ダッシュボードカード群：
+- ダッシュボード／コンパニオンカード群：
+  - `OneDeviceHeroSection(gauges, topContentPadding, ambientGlowColor, showAmbientGlow, onGaugeClick, statusContent, visual)` / `OneArcGauge` / `OneDeviceGaugeItem`（環境光グラデーション背景＋中央ビジュアル＋`240°` 円弧ゲージ並列）
   - `OneStatusHeroCard`（デバイスケア風ステータス＋最適化ボタンカード）
   - `OneMetricRow`（`12.dp` 太めプログレスバー付きメトリクス行）
   - `OneStatTile` / `OneStatTileGrid`（リマインダー風 2〜3 列カウントタイルグリッド）
@@ -174,8 +205,8 @@ fun OneNavigationDrawer(
 
 ## 5. `control` パッケージ
 
-- **トグル・選択**: `OneSwitch` (`33×20.dp`), `OneRadioButton` (`20.dp`), `OneCheckbox` (正円 `20.dp`)
-- **スライダー**: `OneSlider` (`14.dp` カプセルバー＋`19.dp` 中抜きリングつまみ、任意 `steps`・`warningThreshold`)
+- **トグル・選択**: `OneSwitch` (`33×20.dp`), `OneRadioButton` (`20.dp`), `OneCheckbox` (正円 `20.dp`), `OneSteppedModeSelector` + `OneSteppedModeOption`（`44.dp` 円形アイコン＋`6.dp` 連結トラック＋多行ラベル）, `OnePillGridSelector` + `OnePillGridOption`（2〜4列 `36.dp` カプセルピル選択グリッド）
+- **スライダー**: `OneSlider` (`14.dp` カプセルバー＋`19.dp` 中抜きリングつまみ、任意 `steps`・`warningThreshold`・`centerValue` 中央ゼロデテント・`fillTrack`・`fillFromCenter`・`showEndpointTicks`), `OneVerticalBandSliders` + `OneBandSliderItem`（11段水平グリッド＋`3.dp` 垂直トラック＋`13.dp` リングつまみ）
 - **ボタン**: `OnePrimaryButton`, `OneTonalButton`, `OneOutlinedButton`, `OneTextButton`, `OneDestructiveButton`, `OneCircleButton`（全種 `onePressableScale` 付き）
 - **FAB・トップへ戻る**: `OneFab` (`56.dp` 正円、`OneFabStyle.Surface / Primary / Destructive`), `OneExtendedFab`, `OneGoToTopButton` (`40.dp` 正円・`^` アイコン)
 - **検索・入力**: `OneSearchBar`, `OneFloatingSearchPill` (`244×54.dp` 中央フローティング検索ピル), `OneTextField`
@@ -197,7 +228,7 @@ fun OneNavigationDrawer(
 ## 7. `settings` & `about` パッケージ
 
 - `OneSettingsScreen` / `OneSettingsGroup(dividerStartIndent = ...)`
-- `OneSettingsItem` / `OneSettingsSwitchItem` / `OneSettingsSplitSwitchItem` / `OneSettingsRadioItem` / `OneSettingsCheckboxItem` / `OneSettingsSliderItem` / `OneSettingsMasterSwitch` / `OneSettingsRelatedCard`
+- `OneSettingsItem` / `OneSettingsSwitchItem` / `OneSettingsSplitSwitchItem` / `OneSettingsRadioItem` / `OneSettingsCheckboxItem` / `OneSettingsSliderItem`（`centerValue`, `fillTrack`, `startLabel`, `endLabel` 対応） / `OneSettingsMasterSwitch` / `OneSettingsRelatedCard`
 - `OneAboutScreen(info, updateState, actions, onNavigateBack, onAppInfoClick, appIcon, extraContent)`
   - `OneAboutUpdateState`: `Hidden` / `Checking`（4ドット回転） / `UpToDate` / `UpdateAvailable` / `Error`
 

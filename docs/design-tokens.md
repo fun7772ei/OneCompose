@@ -57,9 +57,14 @@
 | フローティング検索ピル（設定・マイファイル・Reminder） | `244 × 54.dp` | `640 × 137–147 px` |
 | 正円 FAB 直径（Notes・録音・Health・通訳） | `56.dp` | `147 × 147 px = 56.0 dp` |
 | フローティングドロワー幅（左マージン `10.dp`） | `300.dp` | `788 px = 300.2 dp` |
+| `popupMenuItemHeight`（`OnePopupMenuItem`） | `44.dp` | `116 px = 44.2 dp`（上下外側余白 `6.dp`・左右 `24.dp`） |
 | `OneSwitch` ビジュアル寸法（トラック / つまみ） | `33 × 20.dp` / `16.dp` | `85 × 53 px = 32.4 × 20.2 dp` / `42 px = 16.0 dp` |
 | `OneRadioButton` / `OneCheckbox` ビジュアル直径 | `20.dp` | `52–54 px = 19.8–20.6 dp` |
-| `OneSlider` トラック高さ / つまみ径 | `14.dp` / `19.dp` | `38 px = 14.5 dp` |
+| `OneSlider` トラック高さ / つまみ径 | `14.dp` / `19.dp` | `38 px = 14.5 dp`（バランスバー `37 px = 14.1 dp`） |
+| コンパニオン円弧ゲージ（`OneArcGauge`）径 / 線幅 | `50.dp` / `7.5.dp` | `128 px = 48.8 dp` / `21 px = 8.0 dp`（`240°` 馬蹄形・丸端） |
+| 連結モード切替バー（`OneSteppedModeSelector`）円径 / トラック幅 | `44.dp` / `6.dp` | `118 px = 45.0 dp` / `16 px = 6.1 dp` |
+| 垂直マルチバンドスライダー（`OneVerticalBandSliders`）トラック / つまみ | `3.dp` / `13.dp` (`2.2.dp` 線) | `8 px = 3.05 dp` / `34 px = 12.95 dp`（11段水平グリッド） |
+| プリセットピルグリッド（`OnePillGridSelector`）高 / 横・縦間隔 | `36.dp` / `18.dp`・`10.dp` | `94 px = 35.8 dp` / `47 × 26 px = 17.9 × 9.9 dp` |
 | ダッシュボード `OneMetricRow` プログレスバー高さ | `12.dp` | `32 px = 12.2 dp` |
 | 分割スイッチ縦線 / ダイアログボタン縦線 | `1 × 22.dp` / `1 × 16.dp` | `2 × 58 px` / `3 × 42 px` |
 
@@ -67,7 +72,38 @@
 
 ## 3. タイポグラフィ＆フォント差し替え (`OneTypography` / `OneFonts`)
 
-- 独自フォントファイルは一切同梱しません（デフォルトは `FontFamily.Default`）。
+- 独自フォントファイルは一切同梱しません。既定では `OneTheme(useDeviceFont = true)` により Jetpack Compose 公開 API `DeviceFontFamilyName("sec")`（Galaxy 端末では `OneUISans-VF`＋システム日本語フォールバック、非 Samsung 端末では自動的に `FontFamily.Default` へフォールバック）を適用します。`oneTypography()` 単体呼び出し時は後方互換のため `FontFamily.Default` を維持します。
 - `OneFonts(display, title, body)` を `OneTheme(fonts = ...)` へ渡すことで、役割別に任意の `FontFamily`（カスタム書体・NotoSansJP・Serif 等）を差し替えられます。
-- 大見出し `displayTitle` は `33.sp / SemiBold`、コンパクト見出し `topBarTitle` は `20.sp / Bold`、項目タイトル `itemTitle` は `17.sp / Regular`、サマリー `itemSummary` は `13.sp / Regular` に調整し、日本語フォントでも純正と同等の視認性と太さのバランスを保ちます。
+- 大見出し `displayTitle` は `33.sp / SemiBold`、コンパクト見出し `topBarTitle` は `20.sp / Bold`、項目タイトル `itemTitle` は `17.sp / Regular`、ポップアップメニュー項目 `body` は `15.sp / Normal`（選択中 `SemiBold`・時計メニュー実測準拠）、サマリー `itemSummary` は `13.sp / Regular` に調整し、日本語フォントでも純正と同等の視認性と太さのバランスを保ちます。
 - フローティング下部バーのラベル `bottomBarLabel` は実測高さ `34 px = 13.0 dp`（「コレクション」等 6 文字日本語ラベル幅 `152 px = 57.9 dp`）に基づき `10.sp / lineHeight 13.sp` を基準とし、選択中は **`FontWeight.Bold`**、未選択は **`FontWeight.Normal`** で強弱を付けます。
+
+---
+
+## 4. リアルタイム背景ぼかし (`OneBlurStyle`)
+
+Galaxy S25 実機のピクセル計測・`SurfaceFlinger` ダンプに基づく設定値（Android 12+ `RenderEffect.createBlurEffect` + `GraphicsLayer` 記録）：
+
+| 用途 (`OneBlurStyle`) | ぼかし半径 | Dark ティント不透明度 | Light ティント不透明度 | 実測根拠 |
+| :--- | :--- | :--- | :--- | :--- |
+| `FloatingChrome`（下部バー・戻る円・検索ピル等） | `26.dp` | `0.82f` | `0.85f` | ギャラリー・設定実測（背景色が透過・ぼけつつ視認性保持） |
+| `Popup`（`OnePopupMenu`） | `32.dp` | `0.86f` | `0.84f` | 時計オーバーフローメニュー実測（外枠ボーダー無し） |
+| `Dialog`（`OneDialog` / `OneBottomSheet`） | `32.dp` | `0.86f` | `0.84f` | 時計破棄ダイアログ実測（下寄せカード領域のみぼかし） |
+| `Drawer`（`OneNavigationDrawer`） | `36.dp` | `0.82f` | `0.86f` | Notes・カレンダーフローティングドロワー実測 |
+
+- `blurEnabled = false`、省電力モード中、または OS 設定の透明度低減／ぼかし無効時は不透明サーフェスへ安全にフォールバックします。
+
+---
+
+## 5. ハプティクス＆アニメーション (`OneHaptics` / `OneMotion`)
+
+- **ハプティクス実測（`dumpsys vibrator_manager`）**:
+  - `OneSwitch` / スイッチ行：`TOGGLE_ON` / `TOGGLE_OFF`（API 34+、API 31–33 は `CONTEXT_CLICK` / `CLOCK_TICK`）— 実機 `SemHaptic 50051` に一致。
+  - `OneSlider`（両端到達＆`steps > 0` 目盛り通過＆`centerValue` 中央スナップ）・`OneSteppedModeSelector`・`OneVerticalBandSliders`・`OneIndexScrollBar`（セクション変化）：`SEGMENT_FREQUENT_TICK` / `SEGMENT_TICK`（API 34+、API 31–33 は `CLOCK_TICK`）— 実機 `Buds4 Pro Manager` 等の `constant=26` / `SemHaptic 50065` に一致。
+  - 長押し選択モード：`OneHaptics.longPress()`（`LONG_PRESS`）— 時計長押し `constant=0` に一致。
+  - 下部タブ・ポップアップ・チェックボックス等は実機に合わせて無振動。
+- **アニメーション実測（120fps 録画フレーム分解）**:
+  - サブ画面 Push：`350 ms`（`OneMotion.EaseOut`）、次画面 `100% -> 0%`、前画面 `-28%` パララックス＋スクリム `0 -> 0.22f`。
+  - サブ画面 Pop / Predictive Back：`320 ms`（`OneMotion.EaseOut`）、指追従 `0% -> ~45%` ドラッグ＋離しで `100%` 完了。
+  - `OnePopupMenu`：開く `220 ms`（`0.65f -> 1f`）・閉じる `140 ms`（`1f -> 0.78f`）、アンカー起点 `TransformOrigin(0.92f, 0.08f)`。
+  - `OneNavigationDrawer`：開く `260 ms` / 閉じる `200 ms`＋指追従 Predictive Back & 左スワイプ閉じ。
+  - `OneBottomSheet`：開く `260 ms` / 閉じる `180 ms`＋縦ドラッグ閉じ & Predictive Back。

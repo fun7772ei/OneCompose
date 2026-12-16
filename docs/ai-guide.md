@@ -33,8 +33,13 @@
    - **複数選択チェックは正円の `OneCheckbox` を使う**（四角チェックボックスは使わない）。
 4. **`OneScaffold` の `innerPadding` を必ずスクロールコンテナへ渡す**
    - `Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(innerPadding))` または `LazyColumn(contentPadding = innerPadding)` に渡すことで、大見出し折りたたみ・フローティング戻るボタン・フローティング下部バーとの重なり回避がすべて自動連動する。
-5. **Activity で Edge-to-Edge を有効にする**
+5. **Activity で Edge-to-Edge を有効にし、Predictive Back を宣言する**
    - `enableEdgeToEdge(statusBarStyle = ..., navigationBarStyle = ...)` を呼ぶことで、ステータスバー下の上端グラデーションフェードと下部フローティングバーが実機純正と同じ表示になる。
+   - ホストアプリの `AndroidManifest.xml` の `<application>` に `android:enableOnBackInvokedCallback="true"` を指定し、サブ画面遷移には `OnePredictiveBackHost`（または Navigation Compose で `OneTransitions`）を使う。
+6. **ぼかし・バイブ・フォントの規約を守る**
+   - `OneTheme(blurEnabled = true, hapticsEnabled = true, useDeviceFont = true)` を既定のまま活かし、独自 `.ttf` フォントや Samsung 非公開 API を同梱・呼び出さない。
+   - ぼかしは `OneFloatingSurface` / `OneScaffold` / `OneNavigationDrawer` / `OnePopupMenu` / `OneDialog` / `OneBottomSheet` が自動処理するため、自前の半透明板をべた置きしない。
+   - 長押し複数選択モードへ入る時は `OneTheme.haptics.longPress()` を呼ぶ。
 
 ---
 
@@ -49,11 +54,16 @@
 | 下部ナビ＋右に独立スキャン/追加ボタン（Health 風） | `OneFloatingBottomBar(..., trailingAction = { OneFab(...) })` |
 | 下部フローティング検索トリガー（設定・マイファイル風） | `OneFloatingSearchPill(placeholder = "検索", onClick = ...)` |
 | 編集・作成画面の下部「キャンセル \| 保存」バー | `OneFloatingDualActionBar(...)` |
-| 複数選択モードの下部アクションバー | `OneFloatingActionBar(...)` + `OneCheckbox` |
+| 複数選択モードの下部アクションバー | `OneFloatingActionBar(...)` + `OneCheckbox` + `OneTheme.haptics.longPress()` |
 | 横スライドする左ナビゲーションドロワー | `OneNavigationDrawer` + `OneDrawerItem` + `OneDrawerDottedDivider` |
+| サブ画面遷移＆Predictive Back | `OnePredictiveBackHost`（または `NavHost` に `OneTransitions.subScreen*()`） |
 | 設定画面全体 | `OneSettingsScreen` + `OneSettingsGroup` + `OneSettings*Item` |
 | 左タップ詳細＋右独立スイッチ行 | `OneSettingsSplitSwitchItem` |
-| 明るさ／音量などの太いバー型スライダー | `OneSlider` または `OneSettingsSliderItem` |
+| 明るさ／音量／左右バランスなどの太いバー型スライダー | `OneSlider` / `OneSettingsSliderItem`（中央ゼロは `centerValue = 0f, fillTrack = false, startLabel, endLabel`） |
+| コンパニオン／デバイス管理ヒーロー（環境光＋ビジュアル＋円弧ゲージ列） | `OneDeviceHeroSection` + `OneArcGauge` / `OneDeviceGaugeItem`（`OneScaffold(headerContainerColor = Color.Transparent)` 併用） |
+| アイコン＋ラベル付き連結ステップモード切替バー（ノイズ制御・風量・シーン等） | `OneSteppedModeSelector` + `OneSteppedModeOption` |
+| 垂直マルチバンド調整（EQ・ミキサー・ゾーン別レベル等） | `OneVerticalBandSliders` + `OneBandSliderItem` |
+| 2列（可変列）カプセルプリセット選択グリッド | `OnePillGridSelector` + `OnePillGridOption` |
 | 下寄せアラート／確認／選択ダイアログ | `OneDialog` / `OneChoiceDialog` |
 | 右上オーバーフロー・並べ替えメニュー | `OnePopupMenu` + `OnePopupMenuItem(selected = ...)` |
 | ドラッグハンドル付きボトムシート | `OneBottomSheet` |
@@ -198,3 +208,56 @@ class MyLockWidgetProvider : OneLockWidgetProvider() {
 ```
 
 詳細な XML テンプレート・カウントダウン（`Chronometer`）・設定画面（`APPWIDGET_CONFIGURE`）・`adb shell dumpsys appwidget` 検証手順は [docs/lockscreen-widgets.md](lockscreen-widgets.md) を参照してください。
+
+---
+
+### レシピ E: コンパニオン／デバイス管理アプリ（ヒーロー・モード切替・バランス・マルチバンド調整）
+
+スマートホーム機器・オーディオ機器・ウェアラブル等のコンパニオン画面は、以下の組み合わせで One UI 9 純正品質を再現できます（サンプル実装は `:app` の `DeviceManagerDemoScreen.kt` 参照）：
+
+1. **上部ヒーローをシームレスに繋ぐ**: `OneScaffold(expandable = false, headerContainerColor = Color.Transparent, onNavigateBack = ...)` にし、スクロール先頭へ `OneDeviceHeroSection(topContentPadding = innerPadding.calculateTopPadding(), gauges = ...)` を置く。これにより、環境光グラデーションがステータスバー裏まで継ぎ目なく広がり、スクロール時のみ `48.dp` ぼかしピルへ遷移する。
+2. **モード切替＋展開オプションを 1 カードに統合**: `OneCard` 内に `OneSteppedModeSelector` →（必要に応じて `AnimatedVisibility` で `OneSettingsSliderItem`）→ `OneDivider()` → `OneSettingsItem` の順で並べる。詳細画面付きスイッチ項目には `OneSettingsSplitSwitchItem`、下部クイック操作バー（名前変更・切断・解除等）には `OneScaffold(bottomBar = { OneFloatingActionBar(...) })` を使う。
+3. **バランス系の中央ゼロスライダー**: `OneSettingsSliderItem(valueRange = -1f..1f, centerValue = 0f, fillTrack = false, showEndpointTicks = true, startLabel = "左", endLabel = "右")` を指定すると、中央デテントで `OneHaptics.segmentTick()` が発火する。
+4. **マルチバンド＋プリセットグリッド**: `OneCard` 内に `OneVerticalBandSliders(bands = ..., onBandValueChange = ...)` を置き、その下に `OnePillGridSelector(options = ..., columns = 2, ...)` を配置する。多段サブ画面遷移は `OnePredictiveBackHost(backStack, onBack)` へ配列を渡すだけで指追従 Predictive Back に対応する。
+
+```kotlin
+OneScaffold(
+    title = "MyDevice",
+    expandable = false,
+    headerContainerColor = Color.Transparent,
+    onNavigateBack = onBack,
+) { innerPadding ->
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(bottom = innerPadding.calculateBottomPadding()),
+        verticalArrangement = Arrangement.spacedBy(OneTheme.dimens.cardGroupSpacing),
+    ) {
+        OneDeviceHeroSection(
+            topContentPadding = innerPadding.calculateTopPadding(),
+            gauges = listOf(
+                OneDeviceGaugeItem("battery", "本体", "95%", 0.95f, Icons.Outlined.BatteryFull),
+                OneDeviceGaugeItem("dock", "ドック", "80%", 0.80f, Icons.Outlined.ChargingStation),
+            ),
+        ) {
+            DeviceGraphic()
+        }
+
+        OneCard(modifier = Modifier.padding(horizontal = OneTheme.dimens.cardHorizontalMargin)) {
+            OneSteppedModeSelector(
+                options = modeOptions,
+                selectedIndex = selectedMode,
+                onSelect = onSelectMode,
+                modifier = Modifier.padding(horizontal = 12.dp, vertical = 18.dp),
+            )
+            OneDivider()
+            OneSettingsItem(
+                title = "自動モード設定",
+                summary = "環境に応じて自動調整",
+                onClick = onOpenAutoMode,
+            )
+        }
+    }
+}
+```

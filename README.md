@@ -19,6 +19,7 @@
 - **統一 `56.dp` フローティング下部バー＆Go-To-Top (`^`) 連動**: One UI 9 標準の**アイコン＋ラベル型（既定：ギャラリー・電話・モードとルーチン・Galaxy Store 型、`80×48.dp` 同心 `4.dp` 選択ピル＆`24.dp` アイコン）**／アイコン専用型（時計型、`64×48.dp` 選択ピル）／分離 `56.dp` 円形アクションボタン併設（Samsung Health 型）／中央 `244.dp` フローティング検索ピル（設定・マイファイル・Reminder 型）をすべて網羅。さらに純正ギャラリー実測の「ゆっくりスクロール時は残し、速い下スワイプ／フリック時のみその場でフェードアウトし、上スクロールまたは停止で即復帰する」挙動と、タブバー真上 `8.dp`・水平中央の `40.dp` 正円 `OneGoToTopButton` (`^`) を標準統合。
 - **ライト／ダーク＋Dynamic Color**: デフォルトは One UI 定番のブルー（Light `#357CFF` / Dark `#387AFF`）＆ AMOLED 純黒 `#010101`・オフホワイトカード `#FCFCFC` 配色。`dynamicColor = true`（Android 12+）では One UI 9 の階層ルール（Dark 純黒キャンバス＋淡いカードティント、Light `#FCFCFC` カード＋淡いキャンバスティント、ビビッドなアクセント色）を保ったまま壁紙カラーへ連動します。
 - **Samsung One UI ロック画面ウィジェット対応（`lockwidget`）**: Samsung 非公開 API ゼロのまま、One UI 標準のロック画面時計下 1×1（`tiny`）／2×1（`small`）Complication・Monotone ウィジェットを最小コードで実装可能。Samsung 独自 XML 属性・透過モノトーン `RemoteViews` テンプレート 5 種・`OneLockWidgetProvider`・高解像度モノトーン `Canvas` 描画（円形ゲージ／デュアルダイヤル／カプセルバー）・`SRC_IN` プレビュー UI を同梱。
+- **リアルタイム背景ぼかし＋触覚＋予測型戻る**: `OneTheme(blurEnabled = true, hapticsEnabled = true, useDeviceFont = true)` を基盤に、Android 12+ `RenderEffect` によるフローティングバー・ポップアップ・ダイアログ・ボトムシート・ドロワーのリアルタイム背景ぼかし、実機 `vibrator_manager` 準拠の `OneHaptics`（スイッチ・スライダー端/目盛り・インデックスバー・長押し）、さらに `OnePredictiveBackHost` / `OneTransitions` による指追従 Predictive Back＆`350ms` パララックス遷移を標準装備。
 - **Samsung 非公開 API ゼロ**: 標準 Jetpack Compose + Android 12+ 公開 API のみで実装。
 
 ---
@@ -62,7 +63,7 @@ dependencyResolutionManagement {
 
 ```kotlin
 dependencies {
-    implementation("com.github.fun7772ei:OneCompose:v1.2.0")
+    implementation("com.github.fun7772ei:OneCompose:v1.3.0")
 }
 ```
 
@@ -138,11 +139,11 @@ fun MySettingsRoute(onBack: () -> Unit) {
 
 | パッケージ (`io.github.fun7772ei.onecompose.*`) | 主な公開 API |
 | :--- | :--- |
-| **`theme`** | `OneTheme`, `OneColors`, `oneLightColors`, `oneDarkColors`, `oneDynamicLightColors`, `oneDynamicDarkColors`, `OneFonts`, `OneTypography`, `OneShapes`, `OneDimens`, `OneMotion`, `Modifier.onePressableScale`, `OneIcons` |
+| **`theme`** | `OneTheme`, `OneColors`, `oneLightColors`, `oneDarkColors`, `oneDynamicLightColors`, `oneDynamicDarkColors`, `OneFonts`, `OneTypography`, `oneDeviceFontFamily`, `OneShapes`, `OneDimens`, `OneMotion`, `OneBlurStyle`, `OneHaptics`, `Modifier.onePressableScale`, `OneIcons` |
 | **`scaffold`** | `OneScaffold`, `OneCollapsingTopBarState`, `rememberOneCollapsingTopBarState`, `OneTopBarStyle`, `OneBottomBarBehavior`, `OneScrollChromeState`, `rememberOneScrollChromeState`, `Modifier.oneObserveScrollChrome`, `OneScrollChromeVisibility`, `OneFloatingIconButton`, `OneFloatingActionPill`, `OneTopBarAction` |
-| **`navigation`** | `OneFloatingBottomBar`, `OneNavItem`, `OneFloatingActionBar`, `OneBottomAction`, `OneFloatingDualActionBar`, `OneSubTabs`, `OneMainTabs`, `OneSegmentedTabs`, `OneNavigationDrawer`, `OneDrawerItem`, `OneDrawerDottedDivider`, `OneDrawerExpandableSection` |
-| **`surface`** | `OneCard`, `OneFloatingSurface`, `OneDivider`, `OneVerticalDivider`, `OneSectionHeader`, `OneSectionHeaderAction`, `OneGroupFooter`, `OneEmptyState`, `OneStatusHeroCard`, `OneMetricRow`, `OneStatTile`, `OneStatTileGrid`, `OneQuickActionGridCard`, `OneDismissibleBanner`, `OnePageIndicator` |
-| **`control`** | `OneSwitch`, `OneRadioButton`, `OneCheckbox`, `OneSlider`, `OnePrimaryButton`, `OneTonalButton`, `OneOutlinedButton`, `OneTextButton`, `OneDestructiveButton`, `OneCircleButton`, `OneFab`, `OneExtendedFab`, `OneFabStyle`, `OneGoToTopButton`, `OneSearchBar`, `OneFloatingSearchPill`, `OneTextField`, `OneSuggestionChip`, `OneFilterChip`, `OneInputChip`, `OneChipRow`, `OneBadge`, `OneDotProgressIndicator`, `OneLinearProgressIndicator`, `OneCircularProgressIndicator`, `OneIndexScrollBar` |
+| **`navigation`** | `OneFloatingBottomBar`, `OneNavItem`, `OneFloatingActionBar`, `OneBottomAction`, `OneFloatingDualActionBar`, `OneSubTabs`, `OneMainTabs`, `OneSegmentedTabs`, `OneNavigationDrawer`, `OneDrawerItem`, `OneDrawerDottedDivider`, `OneDrawerExpandableSection`, `OnePredictiveBackHost`, `OneTransitions` |
+| **`surface`** | `OneCard`, `OneFloatingSurface`, `OneDivider`, `OneVerticalDivider`, `OneSectionHeader`, `OneSectionHeaderAction`, `OneGroupFooter`, `OneEmptyState`, `OneDeviceHeroSection`, `OneArcGauge`, `OneDeviceGaugeItem`, `OneStatusHeroCard`, `OneMetricRow`, `OneStatTile`, `OneStatTileGrid`, `OneQuickActionGridCard`, `OneDismissibleBanner`, `OnePageIndicator` |
+| **`control`** | `OneSwitch`, `OneRadioButton`, `OneCheckbox`, `OneSlider`, `OneSteppedModeSelector`, `OneSteppedModeOption`, `OneVerticalBandSliders`, `OneBandSliderItem`, `OnePillGridSelector`, `OnePillGridOption`, `OnePrimaryButton`, `OneTonalButton`, `OneOutlinedButton`, `OneTextButton`, `OneDestructiveButton`, `OneCircleButton`, `OneFab`, `OneExtendedFab`, `OneFabStyle`, `OneGoToTopButton`, `OneSearchBar`, `OneFloatingSearchPill`, `OneTextField`, `OneSuggestionChip`, `OneFilterChip`, `OneInputChip`, `OneChipRow`, `OneBadge`, `OneDotProgressIndicator`, `OneLinearProgressIndicator`, `OneCircularProgressIndicator`, `OneIndexScrollBar` |
 | **`dialog`** | `OneDialog`, `OneDialogAction`, `OneChoiceDialog`, `OneChoice`, `OnePopupMenu`, `OnePopupMenuItem`, `OneBottomSheet`, `OneToastBanner` |
 | **`settings`** | `OneSettingsScreen`, `OneSettingsGroup`, `OneSettingsGroupScope`, `OneSettingsItem`, `OneSettingsSwitchItem`, `OneSettingsSplitSwitchItem`, `OneSettingsRadioItem`, `OneSettingsCheckboxItem`, `OneSettingsSliderItem`, `OneSettingsMasterSwitch`, `OneSettingsRelatedCard`, `OneRelatedLink` |
 | **`about`** | `OneAboutScreen`, `OneAboutInfo`, `OneAboutUpdateState`, `OneAboutAction` |
