@@ -1,7 +1,18 @@
 package io.github.fun7772ei.onecompose.catalog
 
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandHorizontally
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkHorizontally
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -71,6 +82,7 @@ import io.github.fun7772ei.onecompose.navigation.OneBottomAction
 import io.github.fun7772ei.onecompose.navigation.OneFloatingActionBar
 import io.github.fun7772ei.onecompose.navigation.OneFloatingDualActionBar
 import io.github.fun7772ei.onecompose.navigation.OneSubTabs
+import io.github.fun7772ei.onecompose.navigation.OneTransitions
 import io.github.fun7772ei.onecompose.scaffold.OneBottomBarBehavior
 import io.github.fun7772ei.onecompose.scaffold.OneScaffold
 import io.github.fun7772ei.onecompose.scaffold.OneTopBarStyle
@@ -87,6 +99,7 @@ import io.github.fun7772ei.onecompose.settings.OneSettingsSplitSwitchItem
 import io.github.fun7772ei.onecompose.settings.OneSettingsSwitchItem
 import io.github.fun7772ei.onecompose.surface.OneCard
 import io.github.fun7772ei.onecompose.surface.OneDivider
+import io.github.fun7772ei.onecompose.theme.OneMotion
 import io.github.fun7772ei.onecompose.theme.OneTheme
 
 /**
@@ -374,6 +387,7 @@ private fun ThemePreviewTile(
  * Alarm-style list + multi-selection mode demonstrating Collapsing Header, Circular Checkbox,
  * Floating Action Bar, and Dual Action Bar.
  */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun SelectionModeDemoScreen(
     onNavigateBack: () -> Unit,
@@ -401,6 +415,10 @@ fun SelectionModeDemoScreen(
     val scrollState = rememberScrollState()
     val topBarState = rememberOneCollapsingTopBarState(expandable = true)
     val scope = rememberCoroutineScope()
+
+    BackHandler(enabled = selectMode) {
+        selectMode = false
+    }
 
     val activeCount = alarms.count { it.second }
     val headerTitle = when {
@@ -436,25 +454,31 @@ fun SelectionModeDemoScreen(
             }
         },
         bottomBar = {
-            if (selectMode) {
-                OneFloatingActionBar(
-                    actions = listOf(
-                        OneBottomAction("on", "ON", Icons.Outlined.PowerSettingsNew),
-                        OneBottomAction("copy", "コピー", Icons.Outlined.ContentCopy),
-                        OneBottomAction("delete", "削除", Icons.Outlined.Delete, destructive = true),
-                        OneBottomAction("move", "移動", Icons.AutoMirrored.Outlined.DriveFileMove),
-                    ),
-                    onActionClick = { act ->
-                        toast = "${selectedIndices.size}件に対して「${act.label}」を実行"
-                    },
-                )
-            } else {
-                OneFloatingDualActionBar(
-                    negativeLabel = "キャンセル",
-                    onNegativeClick = onNavigateBack,
-                    positiveLabel = "保存",
-                    onPositiveClick = { toast = "アラーム設定を保存しました" },
-                )
+            AnimatedContent(
+                targetState = selectMode,
+                transitionSpec = { OneTransitions.tabCrossfade(OneMotion.MultiSelectEnterMs) },
+                label = "selectionBottomBar",
+            ) { inSelectMode ->
+                if (inSelectMode) {
+                    OneFloatingActionBar(
+                        actions = listOf(
+                            OneBottomAction("on", "ON", Icons.Outlined.PowerSettingsNew),
+                            OneBottomAction("copy", "コピー", Icons.Outlined.ContentCopy),
+                            OneBottomAction("delete", "削除", Icons.Outlined.Delete, destructive = true),
+                            OneBottomAction("move", "移動", Icons.AutoMirrored.Outlined.DriveFileMove),
+                        ),
+                        onActionClick = { act ->
+                            toast = "${selectedIndices.size}件に対して「${act.label}」を実行"
+                        },
+                    )
+                } else {
+                    OneFloatingDualActionBar(
+                        negativeLabel = "キャンセル",
+                        onNegativeClick = onNavigateBack,
+                        positiveLabel = "保存",
+                        onPositiveClick = { toast = "アラーム設定を保存しました" },
+                    )
+                }
             }
         },
         snackbarHost = {
@@ -484,22 +508,39 @@ fun SelectionModeDemoScreen(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clickable {
-                                if (selectMode) {
-                                    if (isChecked) selectedIndices.remove(index) else selectedIndices.add(index)
-                                } else {
-                                    alarms[index] = time to !enabled
-                                }
-                            }
+                            .combinedClickable(
+                                onClick = {
+                                    if (selectMode) {
+                                        if (isChecked) selectedIndices.remove(index) else selectedIndices.add(index)
+                                    } else {
+                                        alarms[index] = time to !enabled
+                                    }
+                                },
+                                onLongClick = {
+                                    // combinedClickable fires LocalHapticFeedback(LongPress), routed through OneTheme -> OneHaptics.longPress()
+                                    if (!selectMode) {
+                                        selectMode = true
+                                        if (!selectedIndices.contains(index)) selectedIndices.add(index)
+                                    }
+                                },
+                            )
                             .padding(horizontal = 20.dp, vertical = 18.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        if (selectMode) {
-                            OneCheckbox(
-                                checked = isChecked,
-                                onCheckedChange = null,
-                            )
-                            Spacer(modifier = Modifier.width(16.dp))
+                        AnimatedVisibility(
+                            visible = selectMode,
+                            enter = fadeIn(tween(OneMotion.MultiSelectEnterMs, easing = OneMotion.EaseOut)) +
+                                expandHorizontally(tween(OneMotion.MultiSelectEnterMs, easing = OneMotion.EaseOut)),
+                            exit = fadeOut(tween(140, easing = OneMotion.EaseOut)) +
+                                shrinkHorizontally(tween(140, easing = OneMotion.EaseOut)),
+                        ) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                OneCheckbox(
+                                    checked = isChecked,
+                                    onCheckedChange = null,
+                                )
+                                Spacer(modifier = Modifier.width(16.dp))
+                            }
                         }
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
@@ -580,6 +621,10 @@ fun SearchAndTabsDemoScreen(
     val topBarState = rememberOneCollapsingTopBarState(expandable = false)
     val scope = rememberCoroutineScope()
 
+    BackHandler(enabled = searchActive) {
+        searchActive = false
+    }
+
     OneScaffold(
         title = "検索・チップ・タブ",
         expandable = false,
@@ -598,34 +643,40 @@ fun SearchAndTabsDemoScreen(
         },
         bottomBar = if (dockBottom) {
             {
-                if (searchActive) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .imePadding()
-                            .padding(horizontal = OneTheme.dimens.cardHorizontalMargin),
-                    ) {
-                        OneSearchBar(
-                            query = query,
-                            onQueryChange = { query = it },
-                            placeholder = "何をお探しですか？",
-                            trailingContent = {
-                                IconButton(onClick = { query = "東京" }, modifier = Modifier.size(36.dp)) {
+                AnimatedContent(
+                    targetState = searchActive,
+                    transitionSpec = { OneTransitions.tabCrossfade(180) },
+                    label = "searchBottomBar",
+                ) { active ->
+                    if (active) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .imePadding()
+                                .padding(horizontal = OneTheme.dimens.cardHorizontalMargin),
+                        ) {
+                            OneSearchBar(
+                                query = query,
+                                onQueryChange = { query = it },
+                                placeholder = "何をお探しですか？",
+                                trailingContent = {
+                                    IconButton(onClick = { query = "東京" }, modifier = Modifier.size(36.dp)) {
+                                        Icon(Icons.Outlined.Mic, contentDescription = "音声検索", modifier = Modifier.size(20.dp))
+                                    }
+                                },
+                            )
+                        }
+                    } else {
+                        OneFloatingSearchPill(
+                            placeholder = "検索",
+                            onClick = { searchActive = true },
+                            trailingAction = {
+                                IconButton(onClick = { searchActive = true; query = "東京" }, modifier = Modifier.size(36.dp)) {
                                     Icon(Icons.Outlined.Mic, contentDescription = "音声検索", modifier = Modifier.size(20.dp))
                                 }
                             },
                         )
                     }
-                } else {
-                    OneFloatingSearchPill(
-                        placeholder = "検索",
-                        onClick = { searchActive = true },
-                        trailingAction = {
-                            IconButton(onClick = { searchActive = true; query = "東京" }, modifier = Modifier.size(36.dp)) {
-                                Icon(Icons.Outlined.Mic, contentDescription = "音声検索", modifier = Modifier.size(20.dp))
-                            }
-                        },
-                    )
                 }
             }
         } else null,

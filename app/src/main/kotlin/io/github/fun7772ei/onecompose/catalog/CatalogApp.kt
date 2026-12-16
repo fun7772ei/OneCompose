@@ -1,8 +1,6 @@
 package io.github.fun7772ei.onecompose.catalog
 
-import androidx.activity.compose.BackHandler
-import androidx.compose.animation.Crossfade
-import androidx.compose.animation.core.tween
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Layers
@@ -21,10 +19,13 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import io.github.fun7772ei.onecompose.navigation.OneFloatingBottomBar
 import io.github.fun7772ei.onecompose.navigation.OneNavItem
+import io.github.fun7772ei.onecompose.navigation.OnePredictiveBackHost
+import io.github.fun7772ei.onecompose.navigation.OneTransitions
 import io.github.fun7772ei.onecompose.scaffold.OneBottomBarBehavior
 
 enum class CatalogSubScreen {
     None,
+    DeviceManagerDemo,
     DisplaySettingsDemo,
     SelectionModeDemo,
     SearchAndTabsDemo,
@@ -44,6 +45,10 @@ fun CatalogApp(
     onDynamicColorChange: (Boolean) -> Unit,
     fontMode: CatalogFontMode,
     onFontModeChange: (CatalogFontMode) -> Unit,
+    blurEnabled: Boolean,
+    onBlurEnabledChange: (Boolean) -> Unit,
+    hapticsEnabled: Boolean,
+    onHapticsEnabledChange: (Boolean) -> Unit,
 ) {
     val startTab = when (initialScreen) {
         "controls" -> 1
@@ -52,6 +57,7 @@ fun CatalogApp(
         else -> 0
     }
     val startSub = when (initialScreen) {
+        "devicemanager", "device" -> CatalogSubScreen.DeviceManagerDemo
         "display" -> CatalogSubScreen.DisplaySettingsDemo
         "selection" -> CatalogSubScreen.SelectionModeDemo
         "search" -> CatalogSubScreen.SearchAndTabsDemo
@@ -73,10 +79,6 @@ fun CatalogApp(
         OneBottomBarBehavior.AlwaysVisible
     }
 
-    BackHandler(enabled = subScreen != CatalogSubScreen.None) {
-        subScreen = CatalogSubScreen.None
-    }
-
     val navItems = remember {
         listOf(
             OneNavItem("home", "ホーム", Icons.Outlined.Home, Icons.Rounded.Home),
@@ -95,12 +97,16 @@ fun CatalogApp(
         )
     }
 
-    Crossfade(
-        targetState = subScreen,
-        animationSpec = tween(220),
-        label = "catalogRoute",
+    OnePredictiveBackHost(
+        current = subScreen,
+        root = CatalogSubScreen.None,
+        onBack = { subScreen = CatalogSubScreen.None },
     ) { activeSub ->
         when (activeSub) {
+            CatalogSubScreen.DeviceManagerDemo -> DeviceManagerDemoScreen(
+                onNavigateBack = { subScreen = CatalogSubScreen.None },
+            )
+
             CatalogSubScreen.DisplaySettingsDemo -> DisplaySettingsDemoScreen(
                 onNavigateBack = { subScreen = CatalogSubScreen.None },
                 themeMode = themeMode,
@@ -137,38 +143,50 @@ fun CatalogApp(
                 onNavigateBack = { subScreen = CatalogSubScreen.None },
             )
 
-            CatalogSubScreen.None -> when (selectedTab) {
-                0 -> HomeTabScreen(
-                    themeMode = themeMode,
-                    onThemeModeChange = onThemeModeChange,
-                    dynamicColor = dynamicColor,
-                    onDynamicColorChange = onDynamicColorChange,
-                    fontMode = fontMode,
-                    onFontModeChange = onFontModeChange,
-                    showNavLabels = showNavLabels,
-                    onShowNavLabelsChange = { showNavLabels = it },
-                    hideBottomBarOnFastScroll = hideBottomBarOnFastScroll,
-                    onHideBottomBarOnFastScrollChange = { hideBottomBarOnFastScroll = it },
-                    bottomBarBehavior = bottomBarBehavior,
-                    onOpenSubScreen = { subScreen = it },
-                    bottomBar = bottomBar,
-                )
+            CatalogSubScreen.None -> AnimatedContent(
+                targetState = selectedTab,
+                transitionSpec = { OneTransitions.tabCrossfade() },
+                label = "catalogTab",
+            ) { tab ->
+                when (tab) {
+                    0 -> HomeTabScreen(
+                        themeMode = themeMode,
+                        onThemeModeChange = onThemeModeChange,
+                        dynamicColor = dynamicColor,
+                        onDynamicColorChange = onDynamicColorChange,
+                        fontMode = fontMode,
+                        onFontModeChange = onFontModeChange,
+                        blurEnabled = blurEnabled,
+                        onBlurEnabledChange = onBlurEnabledChange,
+                        hapticsEnabled = hapticsEnabled,
+                        onHapticsEnabledChange = onHapticsEnabledChange,
+                        showNavLabels = showNavLabels,
+                        onShowNavLabelsChange = { showNavLabels = it },
+                        hideBottomBarOnFastScroll = hideBottomBarOnFastScroll,
+                        onHideBottomBarOnFastScrollChange = { hideBottomBarOnFastScroll = it },
+                        bottomBarBehavior = bottomBarBehavior,
+                        onOpenSubScreen = { subScreen = it },
+                        bottomBar = bottomBar,
+                    )
 
-                1 -> ControlsTabScreen(
-                    bottomBar = bottomBar,
-                    bottomBarBehavior = bottomBarBehavior,
-                )
-                2 -> DialogsTabScreen(
-                    bottomBar = bottomBar,
-                    bottomBarBehavior = bottomBarBehavior,
-                )
-                else -> DisplaySettingsDemoScreen(
-                    onNavigateBack = null,
-                    themeMode = themeMode,
-                    onThemeModeChange = onThemeModeChange,
-                    bottomBar = bottomBar,
-                    bottomBarBehavior = bottomBarBehavior,
-                )
+                    1 -> ControlsTabScreen(
+                        bottomBar = bottomBar,
+                        bottomBarBehavior = bottomBarBehavior,
+                    )
+
+                    2 -> DialogsTabScreen(
+                        bottomBar = bottomBar,
+                        bottomBarBehavior = bottomBarBehavior,
+                    )
+
+                    else -> DisplaySettingsDemoScreen(
+                        onNavigateBack = null,
+                        themeMode = themeMode,
+                        onThemeModeChange = onThemeModeChange,
+                        bottomBar = bottomBar,
+                        bottomBarBehavior = bottomBarBehavior,
+                    )
+                }
             }
         }
     }

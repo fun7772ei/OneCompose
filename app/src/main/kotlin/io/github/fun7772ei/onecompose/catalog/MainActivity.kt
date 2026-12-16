@@ -35,6 +35,8 @@ class MainActivity : ComponentActivity() {
             var themeMode by rememberSaveable { mutableStateOf(initialTheme) }
             var dynamicColor by rememberSaveable { mutableStateOf(initialDynamic) }
             var fontMode by rememberSaveable { mutableStateOf(CatalogFontMode.System) }
+            var blurEnabled by rememberSaveable { mutableStateOf(true) }
+            var hapticsEnabled by rememberSaveable { mutableStateOf(true) }
 
             val systemDark = isSystemInDarkTheme()
             val darkTheme = when (themeMode) {
@@ -66,6 +68,8 @@ class MainActivity : ComponentActivity() {
                 darkTheme = darkTheme,
                 dynamicColor = dynamicColor,
                 fonts = fonts,
+                blurEnabled = blurEnabled,
+                hapticsEnabled = hapticsEnabled,
             ) {
                 CatalogApp(
                     initialScreen = initialScreen,
@@ -75,6 +79,10 @@ class MainActivity : ComponentActivity() {
                     onDynamicColorChange = { dynamicColor = it },
                     fontMode = fontMode,
                     onFontModeChange = { fontMode = it },
+                    blurEnabled = blurEnabled,
+                    onBlurEnabledChange = { blurEnabled = it },
+                    hapticsEnabled = hapticsEnabled,
+                    onHapticsEnabledChange = { hapticsEnabled = it },
                 )
             }
         }

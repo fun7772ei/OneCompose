@@ -15,6 +15,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Dashboard
+import androidx.compose.material.icons.outlined.Headphones
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.LockClock
 import androidx.compose.material.icons.outlined.PhotoLibrary
@@ -58,6 +59,10 @@ fun HomeTabScreen(
     onDynamicColorChange: (Boolean) -> Unit,
     fontMode: CatalogFontMode,
     onFontModeChange: (CatalogFontMode) -> Unit,
+    blurEnabled: Boolean,
+    onBlurEnabledChange: (Boolean) -> Unit,
+    hapticsEnabled: Boolean,
+    onHapticsEnabledChange: (Boolean) -> Unit,
     showNavLabels: Boolean,
     onShowNavLabelsChange: (Boolean) -> Unit,
     hideBottomBarOnFastScroll: Boolean,
@@ -209,11 +214,27 @@ fun HomeTabScreen(
                     OneSettingsItem(
                         title = "カスタムフォント差し替え",
                         summary = when (fontMode) {
-                            CatalogFontMode.System -> "システム標準（同梱なし）"
+                            CatalogFontMode.System -> "端末 One UI / システム標準（同梱なし）"
                             CatalogFontMode.SerifTitles -> "見出しのみ Serif"
                             CatalogFontMode.Monospace -> "全体 Monospace"
                         },
                         onClick = { showFontDialog = true },
+                    )
+                }
+                item("blur") {
+                    OneSettingsSwitchItem(
+                        title = "リアルタイム背景ぼかし（Blur）",
+                        summary = if (blurEnabled) "Android 12+ RenderEffect ぼかし有効" else "不透明フォールバック配色で表示中",
+                        checked = blurEnabled,
+                        onCheckedChange = onBlurEnabledChange,
+                    )
+                }
+                item("haptics") {
+                    OneSettingsSwitchItem(
+                        title = "ハプティクスフィードバック（バイブ）",
+                        summary = if (hapticsEnabled) "スイッチ・スライダー端/刻み・インデックス連動" else "バイブ無効",
+                        checked = hapticsEnabled,
+                        onCheckedChange = onHapticsEnabledChange,
                     )
                 }
                 item("nav_labels") {
@@ -247,6 +268,18 @@ fun HomeTabScreen(
                 title = "画面テンプレート検証",
                 dividerStartIndent = 56.dp,
             ) {
+                item("device_manager") {
+                    OneSettingsItem(
+                        title = "コンパニオン／デバイス管理デモ",
+                        summary = "円弧ゲージヒーロー・連結モード切替・9バンドEQ・左右バランス・多段予測型戻る",
+                        summaryHighlight = false,
+                        badgeText = "NEW",
+                        leadingContent = {
+                            Icon(Icons.Outlined.Headphones, contentDescription = null, modifier = Modifier.size(22.dp))
+                        },
+                        onClick = { onOpenSubScreen(CatalogSubScreen.DeviceManagerDemo) },
+                    )
+                }
                 item("gallery") {
                     OneSettingsItem(
                         title = "ギャラリー風スクロール＆^ボタン検証",
@@ -334,7 +367,7 @@ fun HomeTabScreen(
         OneChoiceDialog(
             title = "フォントロールの差し替え",
             choices = listOf(
-                OneChoice(CatalogFontMode.System, "システム標準", "FontFamily.Default（独自フォント非同梱）"),
+                OneChoice(CatalogFontMode.System, "端末 / システム標準", "One UI デバイスフォント＋自動フォールバック（独自フォント非同梱）"),
                 OneChoice(CatalogFontMode.SerifTitles, "見出しのみ Serif", "display / title のみ差し替え"),
                 OneChoice(CatalogFontMode.Monospace, "全体 Monospace", "display / title / body すべて差し替え"),
             ),
