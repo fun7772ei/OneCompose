@@ -28,6 +28,7 @@
    - **コンテンツは必ず `OneCard` または `OneSettingsGroup` でグループ化する**: カードを画面端にくっつけず `padding(horizontal = OneTheme.dimens.cardHorizontalMargin)`（`10.dp`）を取る。
    - **アイコン付きリスト行のグループ**: `OneSettingsGroup(dividerStartIndent = 56.dp)` を指定すると、区切り線がアイコンを避けてテキスト開始位置に揃う。
    - **確認・選択ダイアログは標準の AlertDialog ではなく `OneDialog` / `OneChoiceDialog` を使う**: One UI 9 固有の下寄せ・`26.dp` 角丸・縦区切り線ボタンバーが自動で適用される。
+   - **下部ナビゲーションは原則「アイコン＋ラベル」（`showLabels = true` / 既定値）を優先する**: One UI 9 純正アプリの大半（ギャラリー、電話、モードとルーチン、Samsung Health、Galaxy Store、Samsung Members 等）はアイコン＋ラベル構成です。アイコン専用（`showLabels = false`）は時計のようなタブ意味が極めて自明な少数ユーティリティに限定してください。
    - **FAB は必ず正円の `OneFab` を使う**（Material の角丸四角 FAB は使わない）。
    - **複数選択チェックは正円の `OneCheckbox` を使う**（四角チェックボックスは使わない）。
 4. **`OneScaffold` の `innerPadding` を必ずスクロールコンテナへ渡す**
@@ -43,7 +44,8 @@
 | :--- | :--- |
 | トップ画面（大見出し折りたたみ） | `OneScaffold(expandable = true, title = ..., collapsedTitle = ...)` |
 | サブ画面（戻る＋スクロール時フローティング丸ボタン） | `OneScaffold(expandable = false, onNavigateBack = ...)` |
-| 下部ナビゲーション（3〜4タブ） | `OneFloatingBottomBar(items = ..., showLabels = true/false)` |
+| 下部ナビゲーション（3〜4タブ・アイコン＋ラベル標準） | `OneFloatingBottomBar(items = ...)`（既定 `showLabels = true`、時計型アイコン専用のみ `showLabels = false`） |
+| 高速下スクロールで自動非表示＆停止で即復帰＋`^`トップへ戻る | `OneScaffold(bottomBarBehavior = OneBottomBarBehavior.HideOnFastDownScroll, onGoToTop = { ... })`（ギャラリー型は `hideTopBarOnFastDownScroll = true` も指定） |
 | 下部ナビ＋右に独立スキャン/追加ボタン（Health 風） | `OneFloatingBottomBar(..., trailingAction = { OneFab(...) })` |
 | 下部フローティング検索トリガー（設定・マイファイル風） | `OneFloatingSearchPill(placeholder = "検索", onClick = ...)` |
 | 編集・作成画面の下部「キャンセル \| 保存」バー | `OneFloatingDualActionBar(...)` |
@@ -62,6 +64,7 @@
 | ローディング表示（4色ドット回転） | `OneDotProgressIndicator` |
 | Samsung ロック画面ウィジェット（1×1 / 2×1） | `OneLockWidgetProvider` + `OneLockWidgetTemplates` / `OneLockWidgetCanvas` + [ロック画面ウィジェットガイド](lockscreen-widgets.md) |
 | ロック画面ウィジェット設定画面プレビュー | `OneLockWidgetWallpaperFrame` + `OneLockWidgetBitmapPreview` + `OneSettingsScreen` |
+| Samsung One UI 9 Now Bar / Live Updates 通知対応 | Android 16+ 標準 `Notification.ProgressStyle` + `setRequestPromotedOngoing(true)` + [Now Bar 完全仕様＆実装ガイド](nowbar.md) |
 
 ---
 
@@ -99,7 +102,7 @@ fun MainScreen(
                 items = navItems,
                 selectedIndex = selectedTab,
                 onSelect = onSelectTab,
-                showLabels = true,
+                // 既定でアイコン＋ラベル表示（ギャラリー／電話／モードとルーチン型）
             )
         },
     ) { innerPadding ->

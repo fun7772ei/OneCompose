@@ -46,7 +46,7 @@ Modifier.onePressableScale(
 
 ### `OneIcons`
 
-One UI 9 の細身ストロークで描かれた純粋 Compose `ImageVector` 群：`Back`, `ChevronRight`, `ChevronDown`, `Menu`, `Search`, `Close`, `Add`, `MoreVert`, `Info`, `Check`。
+One UI 9 の細身ストロークで描かれた純粋 Compose `ImageVector` 群：`Back`, `ChevronRight`, `ChevronDown`, `Menu`, `Search`, `Close`, `Add`, `MoreVert`, `Info`, `Check`, `GoToTop`。
 
 ---
 
@@ -74,6 +74,11 @@ fun OneScaffold(
     headerTitleColor: Color = OneTheme.colors.headerTitle,
     enableEdgeFade: Boolean = true,
     bottomBarReservedHeight: Dp = if (bottomBar != null) 76.dp else 0.dp,
+    bottomBarBehavior: OneBottomBarBehavior = OneBottomBarBehavior.HideOnFastDownScroll,
+    scrollChromeState: OneScrollChromeState = rememberOneScrollChromeState(behavior = bottomBarBehavior),
+    hideTopBarOnFastDownScroll: Boolean = false,
+    onGoToTop: (() -> Unit)? = null,
+    goToTopContentDescription: String = "先頭へ戻る",
     content: @Composable (PaddingValues) -> Unit,
 )
 ```
@@ -82,6 +87,16 @@ fun OneScaffold(
 - `expandable = false`: 設定サブ画面のようなコンパクトヘッダー（`subtitle` を渡すと 2 行コンパクトヘッダー表示）。
 - `OneTopBarStyle.FloatingOnScroll`（デフォルト）: スクロール開始後に戻るボタンが `48.dp` 正円フローティングボタン、アクション群が `48.dp` カプセルピルへ変化し、上下エッジにグラデーションフェードがかかります。
 - `OneTopBarStyle.Pinned`: 折りたたみ後もコンパクトタイトルバーを固定表示します。
+- `OneBottomBarBehavior.HideOnFastDownScroll`（デフォルト・Galaxy S25 純正ギャラリー実測準拠）: ゆっくり下スクロール時は下部タブバーを残し、速い下スワイプ／フリック時（下フリック `≥450 dp/s` または高速下ドラッグ `≥850 dp/s`）のみその場でフェードアウト、上スクロールおよびスクロール停止（自然停止／タッチ停止後の指離し）で即座にフェードイン復帰します。常時表示にしたい場合は `OneBottomBarBehavior.AlwaysVisible` を指定します。
+- `hideTopBarOnFastDownScroll = true`: ギャラリー型コンテンツ画面向けに、高速下スクロール時に上部フローティングツールバーも下部バーと同時にフェードアウトさせます。
+- `onGoToTop`: 指定すると `OneGoToTopButton`（`40.dp` 正円・`^` アイコン）を下部タブバーの真上 `8.dp`・水平中央へ自動配置します（約 `150.dp` 下スクロールで出現、タブバー非表示中は同時フェードアウト、停止後約 `1.5 秒` で自動消滅）。
+
+### `OneScrollChromeState` & `rememberOneScrollChromeState`
+
+`OneScaffold` の高速下スクロール非表示・停止時即復帰・`^` ボタン自動表示／消滅を制御する State-hoisted 状態ホルダ。速度・距離・自動消滅タイマーの各閾値は引数で調整可能です。
+
+- **`OneScaffold` 経由**: `bottomBar` スロットに配置したすべての下部フローティングバー（`OneFloatingBottomBar`, `OneFloatingSearchPill`, `OneSearchBar`, `OneFloatingActionBar`, `OneFloatingDualActionBar`）へ自動で適用され、実高さ計測により `^` ボタンも常にバー上端 `8.dp` 上へ自動整列します（Galaxy S25 のギャラリータブバーおよび本体設定検索ピルの両実測と同一挙動）。
+- **`OneScaffold` 外での単体利用**: ルートコンテナに `Modifier.oneObserveScrollChrome(scrollChromeState)` を付け、各下部バーの `scrollChromeState` 引数へ渡す（または `OneScrollChromeVisibility(scrollChromeState) { ... }` で包む）だけで同じ挙動を 1 行で適用できます。
 
 ---
 
@@ -96,14 +111,17 @@ fun OneFloatingBottomBar(
     selectedIndex: Int,
     onSelect: (Int) -> Unit,
     modifier: Modifier = Modifier,
-    showLabels: Boolean = false,
+    showLabels: Boolean = true,
     useAccentSelection: Boolean = true,
     trailingAction: (@Composable () -> Unit)? = null,
 )
 ```
 
-- 高さは全アプリ共通の `56.dp`。`trailingAction` に `OneFab` を渡すと、Samsung Health 風の「ナビピル＋右の独立円ボタン」になります。
-- `useAccentSelection = false` にすると、ギャラリー／モードとルーチン／Galaxy Store 風のモノクロ高コントラスト選択になります。
+- 高さは全アプリ共通の `56.dp`、アイコンサイズもラベル有無共通の `24.dp`。選択インジケーターピルは外側バー端から上下左右 `4.dp` の同心インセット（高さ `48.dp`）で描画されます。
+- 既定は One UI 9 純正アプリの大半（ギャラリー／電話／モードとルーチン／Samsung Health／Galaxy Store）と同じ **アイコン＋ラベル（`showLabels = true`、`80×48.dp` 選択ピル、`72.dp` ピッチ、`10.sp` 選択時 Bold / 未選択 Normal）** です。時計アプリのようなアイコン専用にする場合は `showLabels = false`（`64×48.dp` 選択ピル、`56.dp` ピッチ）を指定します。
+- 5 タブ構成や狭幅画面では `BoxWithConstraints` により幅を自動クランプし、先頭・末尾の同心 `4.dp` インセットを保ったまま画面内に収めます。
+- `trailingAction` に `OneFab` を渡すと、Samsung Health 風の「ナビピル＋右の独立円ボタン」になります。
+- Dynamic Color Light では実機同様にディープアクセント（`headerTitle`）と淡ティント未選択色が自動適用され、標準テーマでは `useAccentSelection = false` にすることでギャラリー／Galaxy Store 風のモノクロ高コントラスト選択になります。
 
 ### `OneFloatingActionBar` & `OneFloatingDualActionBar`
 
@@ -159,7 +177,7 @@ fun OneNavigationDrawer(
 - **トグル・選択**: `OneSwitch` (`33×20.dp`), `OneRadioButton` (`20.dp`), `OneCheckbox` (正円 `20.dp`)
 - **スライダー**: `OneSlider` (`14.dp` カプセルバー＋`19.dp` 中抜きリングつまみ、任意 `steps`・`warningThreshold`)
 - **ボタン**: `OnePrimaryButton`, `OneTonalButton`, `OneOutlinedButton`, `OneTextButton`, `OneDestructiveButton`, `OneCircleButton`（全種 `onePressableScale` 付き）
-- **FAB**: `OneFab` (`56.dp` 正円、`OneFabStyle.Surface / Primary / Destructive`), `OneExtendedFab`
+- **FAB・トップへ戻る**: `OneFab` (`56.dp` 正円、`OneFabStyle.Surface / Primary / Destructive`), `OneExtendedFab`, `OneGoToTopButton` (`40.dp` 正円・`^` アイコン)
 - **検索・入力**: `OneSearchBar`, `OneFloatingSearchPill` (`244×54.dp` 中央フローティング検索ピル), `OneTextField`
 - **チップ**: `OneSuggestionChip`, `OneFilterChip`, `OneInputChip` (`×` 削除付き), `OneChipRow`
 - **インジケーター・インデックス**: `OneBadge`（`6.dp` オレンジドット／数値）, `OneDotProgressIndicator`（4色ドット回転）, `OneLinearProgressIndicator`, `OneCircularProgressIndicator`, `OneIndexScrollBar`
