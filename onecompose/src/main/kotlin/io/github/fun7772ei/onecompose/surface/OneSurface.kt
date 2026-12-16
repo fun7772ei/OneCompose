@@ -28,8 +28,14 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import io.github.fun7772ei.onecompose.theme.LocalOneBackdrop
+import io.github.fun7772ei.onecompose.theme.LocalOneBackdropController
+import io.github.fun7772ei.onecompose.theme.OneBlurStyle
+import io.github.fun7772ei.onecompose.theme.OneBlurredBackdropLayer
 import io.github.fun7772ei.onecompose.theme.OneTheme
 import io.github.fun7772ei.onecompose.theme.onePressableScale
+import io.github.fun7772ei.onecompose.theme.rememberOneBlurActive
+import io.github.fun7772ei.onecompose.theme.resolveBlurSurfaceColor
 
 /**
  * One UI 9 grouped rounded card container (`26.dp` corner radius by default).
@@ -112,6 +118,10 @@ fun OneCard(
 /**
  * Elevated floating container used across One UI 9 for floating back buttons,
  * floating action pills, floating bottom navigation bars, and popup menus.
+ *
+ * Automatically renders real-time Android 12+ `RenderEffect` backdrop blur when inside a captured
+ * surface ([OneScaffold], [OneNavigationDrawer]) and [blurEnabled] is true, falling back cleanly
+ * to opaque [containerColor] otherwise.
  */
 @Composable
 fun OneFloatingSurface(
@@ -121,10 +131,30 @@ fun OneFloatingSurface(
     contentColor: Color = OneTheme.colors.textPrimary,
     borderColor: Color = OneTheme.colors.floatingBorder,
     shadowElevation: Dp = if (OneTheme.isDark) 10.dp else 8.dp,
+    blurStyle: OneBlurStyle = OneBlurStyle.FloatingChrome,
+    blurEnabled: Boolean = OneTheme.blurEnabled,
+    useWindowBackdropFallback: Boolean = false,
     content: @Composable () -> Unit,
 ) {
-    val ambientColor = if (OneTheme.isDark) Color.Black.copy(alpha = 0.6f) else Color.Black.copy(alpha = 0.14f)
-    val spotColor = if (OneTheme.isDark) Color.Black.copy(alpha = 0.7f) else Color.Black.copy(alpha = 0.18f)
+    val isDark = OneTheme.isDark
+    val ambientColor = if (isDark) Color.Black.copy(alpha = 0.6f) else Color.Black.copy(alpha = 0.14f)
+    val spotColor = if (isDark) Color.Black.copy(alpha = 0.7f) else Color.Black.copy(alpha = 0.18f)
+
+    val backdropState = LocalOneBackdrop.current
+        ?: if (useWindowBackdropFallback) LocalOneBackdropController.current?.activeBackdrop else null
+    val blurHardwareActive = rememberOneBlurActive(blurEnabled)
+    val blurActive = blurHardwareActive && backdropState != null
+    val resolvedBg = resolveBlurSurfaceColor(
+        baseColor = containerColor,
+        blurActive = blurActive,
+        isDark = isDark,
+        blurStyle = blurStyle,
+    )
+    val borderMod = if (borderColor != Color.Transparent) {
+        Modifier.border(width = 0.5.dp, color = borderColor, shape = shape)
+    } else {
+        Modifier
+    }
 
     Box(
         modifier = modifier
@@ -136,9 +166,22 @@ fun OneFloatingSurface(
                 clip = false,
             )
             .clip(shape)
-            .background(containerColor)
-            .border(width = 0.75.dp, color = borderColor, shape = shape),
+            .then(borderMod),
     ) {
+        if (blurActive) {
+            OneBlurredBackdropLayer(
+                backdropState = backdropState,
+                shape = shape,
+                blurRadius = blurStyle.radius,
+                enabled = true,
+                modifier = Modifier.matchParentSize(),
+            )
+        }
+        Box(
+            modifier = Modifier
+                .matchParentSize()
+                .background(resolvedBg),
+        )
         CompositionLocalProvider(LocalContentColor provides contentColor) {
             content()
         }

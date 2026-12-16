@@ -68,13 +68,22 @@ data class OneDimens(
     val buttonSmallHeight: Dp = 36.dp,
     val searchBarHeight: Dp = 52.dp,
 
+    // Companion / Device Manager controls (measured from Galaxy S25 companion UI at 420 dpi)
+    val deviceHeroGaugeSize: Dp = 50.dp,
+    val deviceHeroGaugeStrokeWidth: Dp = 7.5.dp,
+    val steppedModeCircleSize: Dp = 44.dp,
+    val steppedModeTrackThickness: Dp = 6.dp,
+    val pillGridHeight: Dp = 36.dp,
+    val pillGridHorizontalGap: Dp = 18.dp,
+    val pillGridVerticalGap: Dp = 10.dp,
+
     // Dialog & Popup
     val dialogHorizontalMargin: Dp = 10.dp,
     val dialogBottomMargin: Dp = 8.dp,
     val dialogCornerRadius: Dp = 26.dp,
     val dialogContentPadding: Dp = 24.dp,
     val popupMenuCornerRadius: Dp = 26.dp,
-    val popupMenuItemHeight: Dp = 46.dp,
+    val popupMenuItemHeight: Dp = 44.dp,
     val popupMenuHorizontalPadding: Dp = 24.dp,
 
     // Responsive max width for tablets / foldables

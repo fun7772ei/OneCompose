@@ -20,6 +20,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import io.github.fun7772ei.onecompose.theme.OneMotion
 import io.github.fun7772ei.onecompose.theme.OneTheme
+import io.github.fun7772ei.onecompose.theme.onePressableScale
 
 /**
  * One UI 9 radio button (`20.dp` visual diameter, crisp outer ring + spring inner dot).
@@ -53,7 +54,9 @@ fun OneRadioButton(
     )
 
     val clickableModifier = if (onClick != null) {
-        Modifier.selectable(
+        Modifier
+            .onePressableScale(interactionSource = interactionSource, enabled = enabled, pressedScale = 0.90f)
+            .selectable(
             selected = selected,
             enabled = enabled,
             role = Role.RadioButton,

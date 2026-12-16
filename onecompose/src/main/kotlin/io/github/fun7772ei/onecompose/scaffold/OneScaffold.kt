@@ -38,6 +38,8 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.listSaver
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -61,10 +63,15 @@ import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import io.github.fun7772ei.onecompose.control.OneGoToTopButton
 import io.github.fun7772ei.onecompose.surface.OneFloatingSurface
+import io.github.fun7772ei.onecompose.theme.LocalOneBackdrop
+import io.github.fun7772ei.onecompose.theme.LocalOneBackdropController
 import io.github.fun7772ei.onecompose.theme.OneIcons
 import io.github.fun7772ei.onecompose.theme.OneMotion
 import io.github.fun7772ei.onecompose.theme.OneTheme
+import io.github.fun7772ei.onecompose.theme.oneBlurBackdropCapture
 import io.github.fun7772ei.onecompose.theme.onePressableScale
+import io.github.fun7772ei.onecompose.theme.rememberOneBackdropState
+import io.github.fun7772ei.onecompose.theme.rememberOneBlurActive
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -276,6 +283,25 @@ class OneCollapsingTopBarState internal constructor(
         const val SnapVelocityDpPerSec: Float = 350f
         const val AbsorbCollapseMaxVelocityDpPerSec: Float = 2200f
         const val AbsorbCollapsePortionDpPerSec: Float = 1800f
+
+        fun saver(
+            maxOffsetPx: Float,
+            scope: CoroutineScope,
+            density: Float,
+        ) = listSaver<OneCollapsingTopBarState, Float>(
+            save = { listOf(it.heightOffset, it.contentScrollOffset) },
+            restore = { saved ->
+                OneCollapsingTopBarState(
+                    maxOffsetPx = maxOffsetPx,
+                    scope = scope,
+                    initialCollapsed = false,
+                    density = density,
+                ).apply {
+                    heightOffset = (saved.getOrElse(0) { 0f }).coerceIn(-maxOffsetPx, 0f)
+                    contentScrollOffset = (saved.getOrElse(1) { 0f }).coerceAtLeast(0f)
+                }
+            },
+        )
     }
 }
 
@@ -295,7 +321,15 @@ fun rememberOneCollapsingTopBarState(
         if (!expandable) 0f
         else with(density) { (expandedHeight - collapsedHeight).coerceAtLeast(0.dp).toPx() }
     }
-    return remember(maxOffsetPx, density.density) {
+    return rememberSaveable(
+        maxOffsetPx,
+        density.density,
+        saver = OneCollapsingTopBarState.saver(
+            maxOffsetPx = maxOffsetPx,
+            scope = scope,
+            density = density.density,
+        ),
+    ) {
         OneCollapsingTopBarState(
             maxOffsetPx = maxOffsetPx,
             scope = scope,
@@ -458,6 +492,7 @@ fun OneScaffold(
     snackbarHost: (@Composable () -> Unit)? = null,
     containerColor: Color = OneTheme.colors.background,
     headerTitleColor: Color = OneTheme.colors.headerTitle,
+    headerContainerColor: Color = containerColor,
     enableEdgeFade: Boolean = true,
     bottomBarReservedHeight: Dp = if (bottomBar != null) 76.dp else 0.dp,
     bottomBarBehavior: OneBottomBarBehavior = OneBottomBarBehavior.HideOnFastDownScroll,
@@ -521,6 +556,10 @@ fun OneScaffold(
         label = "oneTopChromeAlpha",
     )
 
+    val backdropState = rememberOneBackdropState()
+    val backdropController = LocalOneBackdropController.current
+    val blurActive = rememberOneBlurActive()
+
     Box(
         modifier = modifier
             .fillMaxSize()
@@ -528,14 +567,29 @@ fun OneScaffold(
             .nestedScroll(topBarState.nestedScrollConnection)
             .oneObserveScrollChrome(scrollChromeState),
     ) {
-        // Main scrollable content layer
-        content(
-            PaddingValues(
-                top = topPaddingForContent,
-                bottom = bottomPaddingForContent,
-            ),
-        )
+        // Main scrollable content layer (captured for real-time backdrop blur on floating chrome)
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .oneBlurBackdropCapture(
+                    state = backdropState,
+                    enabled = blurActive,
+                    registerOnController = backdropController,
+                ),
+        ) {
+            CompositionLocalProvider(LocalOneBackdrop provides null) {
+                content(
+                    PaddingValues(
+                        top = topPaddingForContent,
+                        bottom = bottomPaddingForContent,
+                    ),
+                )
+            }
+        }
 
+        CompositionLocalProvider(
+            LocalOneBackdrop provides (if (blurActive) backdropState else null),
+        ) {
         // Top edge gradient fade (One UI 9 signature dissolve under status bar when scrolled)
         if (enableEdgeFade && topBarStyle == OneTopBarStyle.FloatingOnScroll) {
             val fadeAlpha = (
@@ -566,14 +620,14 @@ fun OneScaffold(
 
         // Solid background behind top bar when not floating (or Pinned style)
         val solidHeaderAlpha = if (topBarStyle == OneTopBarStyle.Pinned) 1f else (1f - floatingProgress)
-        if (solidHeaderAlpha > 0.01f) {
+        if (solidHeaderAlpha > 0.01f && headerContainerColor != Color.Transparent) {
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(statusBarTop + currentHeaderHeightDp)
                     .align(Alignment.TopCenter)
                     .graphicsLayer { alpha = solidHeaderAlpha }
-                    .background(containerColor),
+                    .background(headerContainerColor),
             )
         }
 
@@ -769,12 +823,20 @@ fun OneScaffold(
                             .fillMaxWidth()
                             .height(navBarBottom + bottomBarReservedHeight + 20.dp)
                             .background(
-                                Brush.verticalGradient(
-                                    0.0f to Color.Transparent,
-                                    0.50f to containerColor.copy(alpha = 0.65f),
-                                    0.85f to containerColor.copy(alpha = 0.94f),
-                                    1.0f to containerColor,
-                                ),
+                                if (blurActive) {
+                                    Brush.verticalGradient(
+                                        0.0f to Color.Transparent,
+                                        0.55f to containerColor.copy(alpha = 0.36f),
+                                        1.0f to containerColor.copy(alpha = 0.72f),
+                                    )
+                                } else {
+                                    Brush.verticalGradient(
+                                        0.0f to Color.Transparent,
+                                        0.50f to containerColor.copy(alpha = 0.65f),
+                                        0.85f to containerColor.copy(alpha = 0.94f),
+                                        1.0f to containerColor,
+                                    )
+                                },
                             ),
                     )
                 }
@@ -825,6 +887,7 @@ fun OneScaffold(
                     .align(Alignment.BottomCenter)
                     .padding(bottom = goToTopBottomPadding),
             )
+        }
         }
     }
 }

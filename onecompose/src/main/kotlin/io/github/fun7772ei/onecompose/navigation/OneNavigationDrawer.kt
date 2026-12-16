@@ -1,16 +1,14 @@
 package io.github.fun7772ei.onecompose.navigation
 
-import androidx.activity.compose.BackHandler
+import androidx.activity.compose.PredictiveBackHandler
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -35,8 +33,13 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -45,6 +48,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -53,15 +58,24 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.fun7772ei.onecompose.surface.OneFloatingSurface
+import io.github.fun7772ei.onecompose.theme.LocalOneBackdrop
+import io.github.fun7772ei.onecompose.theme.OneBlurStyle
 import io.github.fun7772ei.onecompose.theme.OneIcons
 import io.github.fun7772ei.onecompose.theme.OneMotion
 import io.github.fun7772ei.onecompose.theme.OneTheme
+import io.github.fun7772ei.onecompose.theme.oneBlurBackdropCapture
+import io.github.fun7772ei.onecompose.theme.rememberOneBackdropState
+import io.github.fun7772ei.onecompose.theme.rememberOneBlurActive
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * One UI 9 signature **floating** modal navigation drawer
  * (measured directly from Galaxy S25 Calendar & Notes: `300.dp` width, `10.dp` start margin,
- * `26.dp` corner radius on all four corners, soft shadow, optional top-right settings icon
- * and bottom pill action button).
+ * `26.dp` corner radius on all four corners, real-time backdrop blur, soft shadow, optional
+ * top-right settings icon, bottom pill action button, and Predictive Back / swipe-to-close).
  *
  * State-hoisted: host controls [isOpen] and [onDismiss].
  */
@@ -78,25 +92,65 @@ fun OneNavigationDrawer(
     content: @Composable () -> Unit,
 ) {
     val colors = OneTheme.colors
+    val density = LocalDensity.current
+    val scope = rememberCoroutineScope()
     val statusTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val navBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
 
-    BackHandler(enabled = isOpen) {
-        onDismiss()
+    val blurActive = rememberOneBlurActive()
+    val drawerBackdropState = rememberOneBackdropState()
+
+    val openFraction = remember { Animatable(if (isOpen) 1f else 0f) }
+    var lastSwipeDeltaPx by remember { mutableFloatStateOf(0f) }
+
+    val drawerTravelPx = with(density) { (drawerWidth + OneTheme.dimens.cardHorizontalMargin + 40.dp).toPx() }
+
+    LaunchedEffect(isOpen) {
+        openFraction.animateTo(
+            targetValue = if (isOpen) 1f else 0f,
+            animationSpec = if (isOpen) {
+                tween(durationMillis = OneMotion.DrawerEnterMs, easing = OneMotion.EaseOut)
+            } else {
+                tween(durationMillis = OneMotion.DrawerExitMs, easing = OneMotion.EaseInOut)
+            },
+        )
+    }
+
+    PredictiveBackHandler(enabled = isOpen) { progressFlow ->
+        try {
+            progressFlow.collect { event ->
+                val target = (1f - event.progress.coerceIn(0f, 1f) * 0.55f).coerceIn(0f, 1f)
+                openFraction.snapTo(target)
+            }
+            onDismiss()
+        } catch (_: CancellationException) {
+            withContext(NonCancellable) {
+                openFraction.animateTo(
+                    targetValue = 1f,
+                    animationSpec = OneMotion.snappySpring(),
+                )
+            }
+        }
     }
 
     Box(modifier = modifier.fillMaxSize()) {
-        content()
-
-        // Dimmed backdrop scrim
-        AnimatedVisibility(
-            visible = isOpen,
-            enter = fadeIn(tween(220, easing = OneMotion.EaseOut)),
-            exit = fadeOut(tween(180)),
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .oneBlurBackdropCapture(state = drawerBackdropState, enabled = blurActive),
         ) {
+            CompositionLocalProvider(LocalOneBackdrop provides null) {
+                content()
+            }
+        }
+
+        val currentFraction = openFraction.value
+        if (isOpen || currentFraction > 0.005f) {
+            // Dimmed backdrop scrim
             Box(
                 modifier = Modifier
                     .fillMaxSize()
+                    .graphicsLayer { alpha = currentFraction }
                     .background(colors.scrim)
                     .clickable(
                         interactionSource = remember { MutableInteractionSource() },
@@ -104,80 +158,106 @@ fun OneNavigationDrawer(
                         onClick = onDismiss,
                     ),
             )
-        }
 
-        // Floating 4-corner rounded drawer card (left 10dp inset, 300dp wide)
-        AnimatedVisibility(
-            visible = isOpen,
-            enter = slideInHorizontally(
-                animationSpec = tween(260, easing = OneMotion.EaseOut),
-                initialOffsetX = { -it - 40 },
-            ) + fadeIn(tween(180)),
-            exit = slideOutHorizontally(
-                animationSpec = tween(200, easing = OneMotion.EaseInOut),
-                targetOffsetX = { -it - 40 },
-            ) + fadeOut(tween(160)),
-            modifier = Modifier
-                .align(Alignment.CenterStart)
-                .padding(
-                    start = OneTheme.dimens.cardHorizontalMargin,
-                    top = statusTop + 6.dp,
-                    bottom = navBottom + 12.dp,
-                ),
-        ) {
-            OneFloatingSurface(
-                modifier = Modifier
-                    .width(drawerWidth)
-                    .fillMaxHeight()
-                    .clickable(
-                        interactionSource = remember { MutableInteractionSource() },
-                        indication = null,
-                        onClick = {}, // consume clicks inside drawer
-                    ),
-                shape = OneTheme.shapes.card,
-                containerColor = if (OneTheme.isDark) colors.surfacePopup else colors.surfaceCard,
-                shadowElevation = if (OneTheme.isDark) 16.dp else 14.dp,
+            // Floating 4-corner rounded drawer card (left 10dp inset, 300dp wide, real-time blur)
+            CompositionLocalProvider(
+                LocalOneBackdrop provides (if (blurActive) drawerBackdropState else null),
             ) {
-                Column(
+                Box(
                     modifier = Modifier
-                        .fillMaxSize()
-                        .padding(vertical = 12.dp),
-                ) {
-                    if (headerContent != null || headerAction != null) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 18.dp, vertical = 6.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                        ) {
-                            Box(modifier = Modifier.weight(1f)) {
-                                headerContent?.invoke(RowScopeSpacer)
-                            }
-                            if (headerAction != null) {
-                                headerAction()
-                            }
+                        .align(Alignment.CenterStart)
+                        .padding(
+                            start = OneTheme.dimens.cardHorizontalMargin,
+                            top = statusTop + 6.dp,
+                            bottom = navBottom + 12.dp,
+                        )
+                        .graphicsLayer {
+                            translationX = -(1f - currentFraction) * drawerTravelPx
+                            alpha = (currentFraction * 1.4f).coerceIn(0f, 1f)
                         }
-                        OneDrawerDottedDivider()
-                    }
-
-                    Column(
+                        .pointerInput(isOpen, drawerTravelPx) {
+                            if (!isOpen) return@pointerInput
+                            detectHorizontalDragGestures(
+                                onDragStart = { lastSwipeDeltaPx = 0f },
+                                onHorizontalDrag = { change, dragAmount ->
+                                    if (dragAmount < 0f || openFraction.value < 1f) {
+                                        change.consume()
+                                        lastSwipeDeltaPx = dragAmount
+                                        val next = (openFraction.value + dragAmount / drawerTravelPx).coerceIn(0f, 1f)
+                                        scope.launch { openFraction.snapTo(next) }
+                                    }
+                                },
+                                onDragEnd = {
+                                    val shouldClose = openFraction.value < 0.72f || lastSwipeDeltaPx < -with(density) { 8.dp.toPx() }
+                                    if (shouldClose) {
+                                        onDismiss()
+                                    } else {
+                                        scope.launch { openFraction.animateTo(1f, animationSpec = OneMotion.snappySpring()) }
+                                    }
+                                },
+                                onDragCancel = {
+                                    scope.launch { openFraction.animateTo(1f, animationSpec = OneMotion.snappySpring()) }
+                                },
+                            )
+                        },
+                ) {
+                    OneFloatingSurface(
                         modifier = Modifier
-                            .weight(1f)
-                            .fillMaxWidth()
-                            .verticalScroll(rememberScrollState())
-                            .padding(horizontal = 12.dp, vertical = 6.dp),
-                        content = drawerContent,
-                    )
-
-                    if (footerContent != null) {
-                        Box(
+                            .width(drawerWidth)
+                            .fillMaxHeight()
+                            .clickable(
+                                interactionSource = remember { MutableInteractionSource() },
+                                indication = null,
+                                onClick = {}, // consume clicks inside drawer
+                            ),
+                        shape = OneTheme.shapes.card,
+                        containerColor = if (OneTheme.isDark) colors.surfacePopup else colors.surfaceCard,
+                        borderColor = Color.Transparent,
+                        shadowElevation = if (OneTheme.isDark) 16.dp else 14.dp,
+                        blurStyle = OneBlurStyle.Drawer,
+                    ) {
+                        Column(
                             modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 24.dp, vertical = 10.dp),
-                            contentAlignment = Alignment.Center,
+                                .fillMaxSize()
+                                .padding(vertical = 12.dp),
                         ) {
-                            footerContent()
+                            if (headerContent != null || headerAction != null) {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 18.dp, vertical = 6.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                ) {
+                                    Box(modifier = Modifier.weight(1f)) {
+                                        headerContent?.invoke(RowScopeSpacer)
+                                    }
+                                    if (headerAction != null) {
+                                        headerAction()
+                                    }
+                                }
+                                OneDrawerDottedDivider()
+                            }
+
+                            Column(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .fillMaxWidth()
+                                    .verticalScroll(rememberScrollState())
+                                    .padding(horizontal = 12.dp, vertical = 6.dp),
+                                content = drawerContent,
+                            )
+
+                            if (footerContent != null) {
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 24.dp, vertical = 10.dp),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    footerContent()
+                                }
+                            }
                         }
                     }
                 }

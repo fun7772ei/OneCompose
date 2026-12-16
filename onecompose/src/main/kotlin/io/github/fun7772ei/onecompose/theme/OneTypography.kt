@@ -4,9 +4,25 @@ import androidx.compose.material3.Typography
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.DeviceFontFamilyName
+import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
+
+/**
+ * Resolves the device's One UI system font family (`sec`) via Jetpack Compose's public
+ * [DeviceFontFamilyName] API (falls back automatically to system sans-serif on non-Samsung devices).
+ * Bundles zero proprietary `.ttf`/`.otf` assets.
+ */
+fun oneDeviceFontFamily(): FontFamily = FontFamily(
+    Font(DeviceFontFamilyName("sec"), FontWeight.Light, FontStyle.Normal),
+    Font(DeviceFontFamilyName("sec"), FontWeight.Normal, FontStyle.Normal),
+    Font(DeviceFontFamilyName("sec"), FontWeight.Medium, FontStyle.Normal),
+    Font(DeviceFontFamilyName("sec"), FontWeight.SemiBold, FontStyle.Normal),
+    Font(DeviceFontFamilyName("sec"), FontWeight.Bold, FontStyle.Normal),
+)
 
 /**
  * Optional host-provided font families.

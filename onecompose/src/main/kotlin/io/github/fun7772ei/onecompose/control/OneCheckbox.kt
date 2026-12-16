@@ -26,6 +26,7 @@ import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.unit.dp
 import io.github.fun7772ei.onecompose.theme.OneMotion
 import io.github.fun7772ei.onecompose.theme.OneTheme
+import io.github.fun7772ei.onecompose.theme.onePressableScale
 
 /**
  * One UI 9 signature **circular** checkbox (`20.dp` visual diameter).
@@ -69,7 +70,9 @@ fun OneCheckbox(
     val resolvedCheckColor = if (enabled) checkmarkColor else checkmarkColor.copy(alpha = 0.7f)
 
     val toggleModifier = if (onCheckedChange != null) {
-        Modifier.triStateToggleable(
+        Modifier
+            .onePressableScale(interactionSource = interactionSource, enabled = enabled, pressedScale = 0.90f)
+            .triStateToggleable(
             state = ToggleableState(checked),
             enabled = enabled,
             role = Role.Checkbox,

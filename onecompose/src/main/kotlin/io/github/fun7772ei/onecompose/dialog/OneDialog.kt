@@ -27,7 +27,6 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
@@ -35,6 +34,8 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -48,10 +49,15 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import io.github.fun7772ei.onecompose.control.OneRadioButton
+import io.github.fun7772ei.onecompose.surface.OneFloatingSurface
 import io.github.fun7772ei.onecompose.surface.OneVerticalDivider
+import io.github.fun7772ei.onecompose.theme.ApplyOneDialogWindowBlurFallback
+import io.github.fun7772ei.onecompose.theme.OneBlurStyle
 import io.github.fun7772ei.onecompose.theme.OneMotion
 import io.github.fun7772ei.onecompose.theme.OneTheme
 import io.github.fun7772ei.onecompose.theme.onePressableScale
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 /**
  * Action descriptor for [OneDialog]'s bottom button bar.
@@ -92,11 +98,24 @@ fun OneDialog(
     val dimens = OneTheme.dimens
     val shapes = OneTheme.shapes
 
+    val scope = rememberCoroutineScope()
+    val currentOnDismiss by rememberUpdatedState(onDismissRequest)
     var visible by remember { mutableStateOf(false) }
+    var isDismissing by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { visible = true }
 
+    fun animateDismiss() {
+        if (isDismissing) return
+        isDismissing = true
+        visible = false
+        scope.launch {
+            delay(OneMotion.DialogExitMs.toLong())
+            currentOnDismiss()
+        }
+    }
+
     Dialog(
-        onDismissRequest = onDismissRequest,
+        onDismissRequest = { if (dismissOnBackPress) animateDismiss() },
         properties = DialogProperties(
             dismissOnBackPress = dismissOnBackPress,
             dismissOnClickOutside = false, // handled by custom full-screen scrim for bottom anchor
@@ -104,15 +123,16 @@ fun OneDialog(
             decorFitsSystemWindows = false,
         ),
     ) {
+        ApplyOneDialogWindowBlurFallback(blurRadius = OneBlurStyle.Dialog.radius)
         Box(
             modifier = Modifier
                 .fillMaxSize()
                 .background(colors.scrim)
                 .clickable(
-                    enabled = dismissOnClickOutside,
+                    enabled = dismissOnClickOutside && !isDismissing,
                     interactionSource = remember { MutableInteractionSource() },
                     indication = null,
-                    onClick = onDismissRequest,
+                    onClick = { animateDismiss() },
                 )
                 .navigationBarsPadding()
                 .padding(
@@ -126,10 +146,10 @@ fun OneDialog(
             AnimatedVisibility(
                 visible = visible,
                 enter = fadeIn(tween(180, easing = OneMotion.EaseOut)) +
-                    slideInVertically(tween(220, easing = OneMotion.EaseOut)) { it / 6 },
-                exit = fadeOut(tween(140)) + slideOutVertically(tween(160)) { it / 8 },
+                    slideInVertically(tween(OneMotion.DialogEnterMs, easing = OneMotion.EaseOut)) { it / 6 },
+                exit = fadeOut(tween(140)) + slideOutVertically(tween(OneMotion.DialogExitMs)) { it / 8 },
             ) {
-                Surface(
+                OneFloatingSurface(
                     modifier = modifier
                         .widthIn(max = 460.dp)
                         .fillMaxWidth()
@@ -139,9 +159,12 @@ fun OneDialog(
                             onClick = {}, // consume clicks inside dialog card
                         ),
                     shape = shapes.dialog,
-                    color = colors.surfaceDialog,
+                    containerColor = colors.surfaceDialog,
                     contentColor = colors.textPrimary,
+                    borderColor = Color.Transparent,
                     shadowElevation = if (OneTheme.isDark) 0.dp else 12.dp,
+                    blurStyle = OneBlurStyle.Dialog,
+                    useWindowBackdropFallback = true,
                 ) {
                     Column(
                         modifier = Modifier

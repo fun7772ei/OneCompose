@@ -302,6 +302,7 @@ fun OneSettingsSwitchItem(
     val colors = OneTheme.colors
     val typography = OneTheme.typography
     val dimens = OneTheme.dimens
+    val haptics = OneTheme.haptics
     val minHeight = if (summary.isNullOrEmpty()) dimens.listItemMinHeight else dimens.listItemTwoLineMinHeight
 
     Row(
@@ -314,7 +315,10 @@ fun OneSettingsSwitchItem(
                 role = Role.Switch,
                 interactionSource = remember { MutableInteractionSource() },
                 indication = androidx.compose.foundation.LocalIndication.current,
-                onValueChange = onCheckedChange,
+                onValueChange = { next ->
+                    haptics.toggle(next)
+                    onCheckedChange(next)
+                },
             )
             .padding(
                 horizontal = dimens.cardContentHorizontalPadding,
@@ -382,6 +386,7 @@ fun OneSettingsSplitSwitchItem(
     val colors = OneTheme.colors
     val typography = OneTheme.typography
     val dimens = OneTheme.dimens
+    val haptics = OneTheme.haptics
     val minHeight = if (summary.isNullOrEmpty()) dimens.listItemMinHeight else dimens.listItemTwoLineMinHeight
 
     Row(
@@ -448,7 +453,10 @@ fun OneSettingsSplitSwitchItem(
                     value = checked,
                     enabled = switchEnabled,
                     role = Role.Switch,
-                    onValueChange = onCheckedChange,
+                    onValueChange = { next ->
+                        haptics.toggle(next)
+                        onCheckedChange(next)
+                    },
                 )
                 .padding(start = 13.dp, end = dimens.cardContentHorizontalPadding),
             contentAlignment = Alignment.Center,
@@ -566,7 +574,7 @@ fun OneSettingsCheckboxItem(
 
 /**
  * Settings row containing a title, optional value readout, optional leading icon,
- * and a One UI 9 [OneSlider] (matching Display Brightness / Volume cards).
+ * and a One UI 9 [OneSlider] (matching Display Brightness / Volume / L-R Balance cards).
  */
 @Composable
 fun OneSettingsSliderItem(
@@ -581,6 +589,12 @@ fun OneSettingsSliderItem(
     enabled: Boolean = true,
     onValueChangeFinished: (() -> Unit)? = null,
     leadingIcon: (@Composable () -> Unit)? = null,
+    centerValue: Float? = null,
+    fillTrack: Boolean = true,
+    fillFromCenter: Boolean = centerValue != null,
+    showEndpointTicks: Boolean = centerValue != null,
+    startLabel: String? = null,
+    endLabel: String? = null,
 ) {
     val colors = OneTheme.colors
     val typography = OneTheme.typography
@@ -635,8 +649,30 @@ fun OneSettingsSliderItem(
                 warningThreshold = warningThreshold,
                 enabled = enabled,
                 onValueChangeFinished = onValueChangeFinished,
+                centerValue = centerValue,
+                fillTrack = fillTrack,
+                fillFromCenter = fillFromCenter,
+                showEndpointTicks = showEndpointTicks,
                 modifier = Modifier.weight(1f),
             )
+        }
+        if (!startLabel.isNullOrEmpty() || !endLabel.isNullOrEmpty()) {
+            Spacer(modifier = Modifier.height(2.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Text(
+                    text = startLabel.orEmpty(),
+                    style = typography.itemSummary,
+                    color = if (enabled) colors.primary else colors.textDisabled,
+                )
+                Text(
+                    text = endLabel.orEmpty(),
+                    style = typography.itemSummary,
+                    color = if (enabled) colors.primary else colors.textDisabled,
+                )
+            }
         }
     }
 }
@@ -655,6 +691,7 @@ fun OneSettingsMasterSwitch(
 ) {
     val colors = OneTheme.colors
     val dimens = OneTheme.dimens
+    val haptics = OneTheme.haptics
     val containerColor = if (checked) colors.primaryContainer else colors.surfaceCard
     val labelColor = if (checked) colors.primary else colors.textPrimary
 
@@ -670,7 +707,10 @@ fun OneSettingsMasterSwitch(
                     value = checked,
                     enabled = enabled,
                     role = Role.Switch,
-                    onValueChange = onCheckedChange,
+                    onValueChange = { next ->
+                        haptics.toggle(next)
+                        onCheckedChange(next)
+                    },
                 )
                 .padding(horizontal = dimens.cardContentHorizontalPadding, vertical = 14.dp),
             verticalAlignment = Alignment.CenterVertically,

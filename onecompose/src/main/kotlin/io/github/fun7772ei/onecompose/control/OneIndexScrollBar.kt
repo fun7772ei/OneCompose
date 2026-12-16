@@ -52,6 +52,7 @@ fun OneIndexScrollBar(
 ) {
     if (sections.isEmpty()) return
     val colors = OneTheme.colors
+    val haptics = OneTheme.haptics
     val currentOnSelect by rememberUpdatedState(onSelectIndex)
     var heightPx by remember { mutableIntStateOf(1) }
     var activeDragIndex by remember { mutableStateOf<Int?>(null) }
@@ -77,6 +78,7 @@ fun OneIndexScrollBar(
                 .pointerInput(sections) {
                     detectTapGestures { offset ->
                         val idx = indexForY(offset.y)
+                        haptics.segmentTick()
                         currentOnSelect(idx, sections[idx])
                     }
                 }
@@ -85,6 +87,7 @@ fun OneIndexScrollBar(
                         onDragStart = { offset ->
                             val idx = indexForY(offset.y)
                             activeDragIndex = idx
+                            haptics.segmentTick()
                             currentOnSelect(idx, sections[idx])
                         },
                         onVerticalDrag = { change, _ ->
@@ -92,6 +95,7 @@ fun OneIndexScrollBar(
                             val idx = indexForY(change.position.y)
                             if (activeDragIndex != idx) {
                                 activeDragIndex = idx
+                                haptics.segmentTick()
                                 currentOnSelect(idx, sections[idx])
                             }
                         },

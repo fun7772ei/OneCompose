@@ -1,6 +1,7 @@
 package io.github.fun7772ei.onecompose.dialog
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -29,10 +30,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -45,15 +46,15 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupPositionProvider
 import androidx.compose.ui.window.PopupProperties
-import androidx.compose.ui.platform.LocalDensity
 import io.github.fun7772ei.onecompose.surface.OneFloatingSurface
+import io.github.fun7772ei.onecompose.theme.OneBlurStyle
 import io.github.fun7772ei.onecompose.theme.OneIcons
 import io.github.fun7772ei.onecompose.theme.OneMotion
 import io.github.fun7772ei.onecompose.theme.OneTheme
-import kotlin.math.roundToInt
 
 /**
- * One UI 9 elevated popup / overflow menu (`26.dp` corner radius, floating shadow & hairline border).
+ * One UI 9 elevated popup / overflow menu (`26.dp` corner radius, real-time backdrop blur,
+ * borderless floating shadow, and anchor-pivoted expand/collapse animation).
  *
  * Measured directly from Galaxy S25 One UI 9.0 Clock overflow and dropdown menus.
  */
@@ -66,10 +67,14 @@ fun OnePopupMenu(
     alignEnd: Boolean = true,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    if (!expanded) return
+    val expandedState = remember { MutableTransitionState(false) }
+    expandedState.targetState = expanded
+    if (!expandedState.currentState && !expandedState.targetState) return
+
     val density = LocalDensity.current
     val positionProvider = remember(offset, alignEnd, density) {
-        val marginPx = with(density) { 12.dp.roundToPx() }
+        val shadowPadPx = with(density) { 10.dp.roundToPx() }
+        val marginPx = with(density) { 10.dp.roundToPx() }
         val offsetX = with(density) { offset.x.roundToPx() }
         val offsetY = with(density) { offset.y.roundToPx() }
         object : PopupPositionProvider {
@@ -80,22 +85,29 @@ fun OnePopupMenu(
                 popupContentSize: IntSize,
             ): IntOffset {
                 val rawX = if (alignEnd) {
-                    anchorBounds.right - popupContentSize.width + offsetX
+                    anchorBounds.right - popupContentSize.width + shadowPadPx + offsetX
                 } else {
-                    anchorBounds.left + offsetX
+                    anchorBounds.left - shadowPadPx + offsetX
                 }
-                val x = rawX.coerceIn(marginPx, (windowSize.width - popupContentSize.width - marginPx).coerceAtLeast(marginPx))
-                val belowY = anchorBounds.bottom + offsetY
-                val aboveY = anchorBounds.top - popupContentSize.height - offsetY
-                val y = if (belowY + popupContentSize.height + marginPx <= windowSize.height) {
+                val minX = marginPx - shadowPadPx
+                val maxX = (windowSize.width - popupContentSize.width - marginPx + shadowPadPx).coerceAtLeast(minX)
+                val x = rawX.coerceIn(minX, maxX)
+                val belowY = anchorBounds.bottom - shadowPadPx + offsetY
+                val aboveY = anchorBounds.top - popupContentSize.height + shadowPadPx - offsetY
+                val y = if (belowY + popupContentSize.height - shadowPadPx + marginPx <= windowSize.height) {
                     belowY
                 } else {
-                    aboveY.coerceAtLeast(marginPx)
+                    aboveY.coerceAtLeast(marginPx - shadowPadPx)
                 }
                 return IntOffset(x, y)
             }
         }
     }
+
+    val transformOrigin = TransformOrigin(
+        pivotFractionX = if (alignEnd) 0.92f else 0.08f,
+        pivotFractionY = 0.08f,
+    )
 
     Popup(
         popupPositionProvider = positionProvider,
@@ -103,22 +115,31 @@ fun OnePopupMenu(
         properties = PopupProperties(focusable = true),
     ) {
         AnimatedVisibility(
-            visible = expanded,
-            enter = fadeIn(tween(140, easing = OneMotion.EaseOut)) + scaleIn(
-                initialScale = 0.90f,
-                transformOrigin = TransformOrigin(if (alignEnd) 0.9f else 0.1f, 0f),
-                animationSpec = tween(160, easing = OneMotion.EaseOut),
+            visibleState = expandedState,
+            enter = fadeIn(tween(durationMillis = 190, easing = OneMotion.EaseOut)) + scaleIn(
+                initialScale = 0.65f,
+                transformOrigin = transformOrigin,
+                animationSpec = tween(durationMillis = OneMotion.PopupEnterMs, easing = OneMotion.EaseOut),
             ),
-            exit = fadeOut(tween(100)) + scaleOut(targetScale = 0.94f),
+            exit = fadeOut(tween(durationMillis = 130, easing = OneMotion.EaseOut)) + scaleOut(
+                targetScale = 0.78f,
+                transformOrigin = transformOrigin,
+                animationSpec = tween(durationMillis = OneMotion.PopupExitMs, easing = OneMotion.EaseOut),
+            ),
         ) {
             OneFloatingSurface(
-                modifier = modifier.widthIn(min = 168.dp, max = 280.dp),
+                modifier = modifier
+                    .padding(10.dp) // room for soft shadow without clipping inside Popup surface
+                    .widthIn(min = 168.dp, max = 280.dp),
                 shape = OneTheme.shapes.popup,
                 containerColor = OneTheme.colors.surfacePopup,
+                borderColor = Color.Transparent,
                 shadowElevation = if (OneTheme.isDark) 14.dp else 12.dp,
+                blurStyle = OneBlurStyle.Popup,
+                useWindowBackdropFallback = true,
             ) {
                 Column(
-                    modifier = Modifier.padding(vertical = 8.dp),
+                    modifier = Modifier.padding(vertical = 6.dp),
                     content = content,
                 )
             }
@@ -160,7 +181,7 @@ fun OnePopupMenuItem(
                 indication = androidx.compose.foundation.LocalIndication.current,
                 onClick = onClick,
             )
-            .padding(horizontal = dimens.popupMenuHorizontalPadding, vertical = 11.dp),
+            .padding(horizontal = dimens.popupMenuHorizontalPadding, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
@@ -173,13 +194,13 @@ fun OnePopupMenuItem(
                     imageVector = leadingIcon,
                     contentDescription = null,
                     tint = textColor,
-                    modifier = Modifier.size(20.dp),
+                    modifier = Modifier.size(19.dp),
                 )
                 Spacer(modifier = Modifier.width(12.dp))
             }
             Text(
                 text = text,
-                style = OneTheme.typography.itemTitle.copy(
+                style = OneTheme.typography.body.copy(
                     fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
                 ),
                 color = textColor,
@@ -193,7 +214,7 @@ fun OnePopupMenuItem(
                 imageVector = OneIcons.Check,
                 contentDescription = null,
                 tint = colors.primary,
-                modifier = Modifier.size(20.dp),
+                modifier = Modifier.size(19.dp),
             )
         }
     }
@@ -209,36 +230,42 @@ fun OneToastBanner(
     actionLabel: String? = null,
     onActionClick: (() -> Unit)? = null,
 ) {
-    val containerColor = if (OneTheme.isDark) Color(0xFF343438) else Color(0xE6424546)
+    val containerColor = if (OneTheme.isDark) Color(0xFF343438) else Color(0xFF3E4144)
     val textColor = Color(0xFFFAFAFA)
 
-    Row(
-        modifier = modifier
-            .shadow(elevation = 8.dp, shape = CircleShape)
-            .clip(CircleShape)
-            .background(containerColor)
-            .padding(horizontal = 22.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(14.dp),
+    OneFloatingSurface(
+        modifier = modifier,
+        shape = CircleShape,
+        containerColor = containerColor,
+        contentColor = textColor,
+        borderColor = Color.Transparent,
+        shadowElevation = 8.dp,
+        blurStyle = OneBlurStyle.FloatingChrome,
     ) {
-        Text(
-            text = message,
-            style = OneTheme.typography.body,
-            color = textColor,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f, fill = false),
-        )
-        if (!actionLabel.isNullOrEmpty() && onActionClick != null) {
+        Row(
+            modifier = Modifier.padding(horizontal = 22.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
             Text(
-                text = actionLabel,
-                style = OneTheme.typography.button,
-                color = OneTheme.colors.primary,
-                modifier = Modifier
-                    .clip(CircleShape)
-                    .clickable(onClick = onActionClick)
-                    .padding(horizontal = 6.dp, vertical = 2.dp),
+                text = message,
+                style = OneTheme.typography.body,
+                color = textColor,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f, fill = false),
             )
+            if (!actionLabel.isNullOrEmpty() && onActionClick != null) {
+                Text(
+                    text = actionLabel,
+                    style = OneTheme.typography.button,
+                    color = OneTheme.colors.primary,
+                    modifier = Modifier
+                        .clip(CircleShape)
+                        .clickable(onClick = onActionClick)
+                        .padding(horizontal = 6.dp, vertical = 2.dp),
+                )
+            }
         }
     }
 }

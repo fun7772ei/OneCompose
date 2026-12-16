@@ -28,6 +28,20 @@ object OneMotion {
     const val DurationMediumMs: Int = 250
     const val DurationLongMs: Int = 350
 
+    // Galaxy S25 One UI 9.0 (120fps frame-measured) transition timings
+    const val SubScreenPushMs: Int = 350
+    const val SubScreenPopMs: Int = 320
+    const val SubScreenParallaxFraction: Float = 0.28f
+    const val PopupEnterMs: Int = 220
+    const val PopupExitMs: Int = 140
+    const val DrawerEnterMs: Int = 260
+    const val DrawerExitMs: Int = 200
+    const val DialogEnterMs: Int = 220
+    const val DialogExitMs: Int = 150
+    const val SheetEnterMs: Int = 260
+    const val SheetExitMs: Int = 180
+    const val MultiSelectEnterMs: Int = 190
+
     fun <T> snappySpring() = spring<T>(
         dampingRatio = 0.78f,
         stiffness = 550f,

@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -35,14 +36,55 @@ import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.unit.dp
 import io.github.fun7772ei.onecompose.theme.OneMotion
 import io.github.fun7772ei.onecompose.theme.OneTheme
+import kotlin.math.abs
+import kotlin.math.max
+import kotlin.math.min
 import kotlin.math.roundToInt
 
+internal fun resolveSliderSnappedFraction(
+    rawFraction: Float,
+    steps: Int,
+    centerFraction: Float? = null,
+    centerDetentRadius: Float = 0.025f,
+): Float {
+    val clamped = rawFraction.coerceIn(0f, 1f)
+    if (steps > 0) {
+        val segments = steps + 1
+        return (clamped * segments).roundToInt() / segments.toFloat()
+    }
+    if (centerFraction != null && abs(clamped - centerFraction) <= centerDetentRadius) {
+        return centerFraction
+    }
+    return clamped
+}
+
+internal fun resolveSliderDetentState(
+    fraction: Float,
+    centerFraction: Float? = null,
+): Int = when {
+    fraction <= 0.001f -> -1
+    fraction >= 0.999f -> 1
+    centerFraction != null && abs(fraction - centerFraction) <= 0.002f -> 2
+    else -> 0
+}
+
+internal fun shouldEmitSliderStepHaptic(
+    previousStep: Int?,
+    nextStep: Int,
+): Boolean = previousStep != null && previousStep != nextStep
+
+internal fun shouldEmitSliderDetentHaptic(
+    previousDetent: Int,
+    nextDetent: Int,
+): Boolean = nextDetent != 0 && previousDetent != nextDetent
+
 /**
- * One UI 9 thick capsule slider (`14.dp` rounded bar track + `20.dp` hollow ring thumb).
+ * One UI 9 thick capsule slider (`14.dp` rounded bar track + `19.dp` hollow ring thumb).
  *
- * Measured directly from Galaxy S25 One UI 9.0 Display Brightness slider (`38 px = 14.5 dp`).
- * Supports optional discrete [steps] and an optional high-range [warningThreshold] (such as
- * brightness/volume warning zones).
+ * Measured directly from Galaxy S25 One UI 9.0 Display Brightness slider (`38 px = 14.5 dp`)
+ * and companion balance slider (`37 px = 14.1 dp`).
+ * Supports optional discrete [steps], an optional high-range [warningThreshold], and an optional
+ * [centerValue] zero-detent mode with [fillTrack] / [fillFromCenter] / [showEndpointTicks].
  */
 @Composable
 fun OneSlider(
@@ -58,8 +100,13 @@ fun OneSlider(
     inactiveTrackColor: Color = OneTheme.colors.sliderTrackInactive,
     thumbInnerColor: Color = OneTheme.colors.sliderThumbInner,
     warningTrackColor: Color = OneTheme.colors.warning,
+    centerValue: Float? = null,
+    fillTrack: Boolean = true,
+    fillFromCenter: Boolean = centerValue != null,
+    showEndpointTicks: Boolean = centerValue != null,
 ) {
     val dimens = OneTheme.dimens
+    val haptics = OneTheme.haptics
     val currentOnValueChange by rememberUpdatedState(onValueChange)
     val currentOnFinished by rememberUpdatedState(onValueChangeFinished)
     val currentEnabled by rememberUpdatedState(enabled)
@@ -69,17 +116,37 @@ fun OneSlider(
 
     val span = (valueRange.endInclusive - valueRange.start).coerceAtLeast(1e-6f)
     val fraction = ((value - valueRange.start) / span).coerceIn(0f, 1f)
+    val currentFraction by rememberUpdatedState(fraction)
+    val centerFraction = centerValue?.let { ((it - valueRange.start) / span).coerceIn(0f, 1f) }
     val warningFraction = warningThreshold?.let { ((it - valueRange.start) / span).coerceIn(0f, 1f) }
     val isInWarning = warningFraction != null && fraction > warningFraction
 
-    fun snapValue(rawFraction: Float): Float {
-        val clamped = rawFraction.coerceIn(0f, 1f)
-        val stepped = if (steps > 0) {
-            val segments = steps + 1
-            (clamped * segments).roundToInt() / segments.toFloat()
+    var lastSnappedStep by remember { mutableStateOf<Int?>(null) }
+    var lastDetentState by remember { mutableIntStateOf(0) } // -1 = start, 0 = middle, 1 = end, 2 = center
+
+    fun emitDragHaptic(snappedFraction: Float) {
+        if (steps > 0) {
+            val stepIdx = (snappedFraction * (steps + 1)).roundToInt()
+            if (shouldEmitSliderStepHaptic(lastSnappedStep, stepIdx)) {
+                haptics.segmentTick()
+            }
+            lastSnappedStep = stepIdx
         } else {
-            clamped
+            val detent = resolveSliderDetentState(snappedFraction, centerFraction)
+            if (shouldEmitSliderDetentHaptic(lastDetentState, detent)) {
+                haptics.segmentTick()
+            }
+            lastDetentState = detent
         }
+    }
+
+    fun snapValue(rawFraction: Float, emitHaptic: Boolean = false): Float {
+        val stepped = resolveSliderSnappedFraction(
+            rawFraction = rawFraction,
+            steps = steps,
+            centerFraction = centerFraction,
+        )
+        if (emitHaptic) emitDragHaptic(stepped)
         return valueRange.start + stepped * span
     }
 
@@ -112,25 +179,31 @@ fun OneSlider(
                     }
                 }
             }
-            .pointerInput(valueRange, steps) {
+            .pointerInput(valueRange, steps, centerValue) {
                 detectTapGestures { offset ->
                     if (!currentEnabled || widthPx <= 0f) return@detectTapGestures
+                    val latestFraction = currentFraction
+                    lastSnappedStep = if (steps > 0) (latestFraction * (steps + 1)).roundToInt() else null
+                    lastDetentState = resolveSliderDetentState(latestFraction, centerFraction)
                     val pad = dimens.sliderThumbDiameter.toPx() / 2f
                     val usable = (widthPx - pad * 2f).coerceAtLeast(1f)
                     val f = ((offset.x - pad) / usable).coerceIn(0f, 1f)
-                    currentOnValueChange(snapValue(f))
+                    currentOnValueChange(snapValue(f, emitHaptic = steps > 0 || centerFraction != null))
                     currentOnFinished?.invoke()
                 }
             }
-            .pointerInput(valueRange, steps) {
+            .pointerInput(valueRange, steps, centerValue) {
                 detectHorizontalDragGestures(
                     onDragStart = { offset ->
                         if (!currentEnabled || widthPx <= 0f) return@detectHorizontalDragGestures
                         isDragging = true
+                        val latestFraction = currentFraction
+                        lastSnappedStep = if (steps > 0) (latestFraction * (steps + 1)).roundToInt() else null
+                        lastDetentState = resolveSliderDetentState(latestFraction, centerFraction)
                         val pad = dimens.sliderThumbDiameter.toPx() / 2f
                         val usable = (widthPx - pad * 2f).coerceAtLeast(1f)
                         val f = ((offset.x - pad) / usable).coerceIn(0f, 1f)
-                        currentOnValueChange(snapValue(f))
+                        currentOnValueChange(snapValue(f, emitHaptic = true))
                     },
                     onHorizontalDrag = { change, _ ->
                         if (!currentEnabled || widthPx <= 0f) return@detectHorizontalDragGestures
@@ -138,7 +211,7 @@ fun OneSlider(
                         val pad = dimens.sliderThumbDiameter.toPx() / 2f
                         val usable = (widthPx - pad * 2f).coerceAtLeast(1f)
                         val f = ((change.position.x - pad) / usable).coerceIn(0f, 1f)
-                        currentOnValueChange(snapValue(f))
+                        currentOnValueChange(snapValue(f, emitHaptic = true))
                     },
                     onDragEnd = {
                         isDragging = false
@@ -194,27 +267,68 @@ fun OneSlider(
                     )
                 }
 
-                // Active fill up to thumb center
-                if (fraction > 0f) {
-                    drawRect(
-                        color = resolvedActive,
-                        topLeft = Offset(0f, trackTop),
-                        size = Size(thumbCenterX.coerceIn(0f, size.width), trackHeight),
+                // Active fill
+                if (fillTrack) {
+                    if (fillFromCenter && centerFraction != null) {
+                        val centerX = horizontalPad + usableWidth * centerFraction
+                        val leftX = min(centerX, thumbCenterX).coerceIn(0f, size.width)
+                        val rightX = max(centerX, thumbCenterX).coerceIn(0f, size.width)
+                        if (rightX - leftX > 0.5f) {
+                            drawRect(
+                                color = resolvedActive,
+                                topLeft = Offset(leftX, trackTop),
+                                size = Size(rightX - leftX, trackHeight),
+                            )
+                        }
+                    } else if (fraction > 0f) {
+                        drawRect(
+                            color = resolvedActive,
+                            topLeft = Offset(0f, trackTop),
+                            size = Size(thumbCenterX.coerceIn(0f, size.width), trackHeight),
+                        )
+                    }
+                }
+
+                val dotRadius = 2.dp.toPx()
+                val dotActiveColor = Color.White.copy(alpha = 0.65f)
+                val dotMutedColor = resolvedActive.copy(alpha = 0.45f)
+
+                if (showEndpointTicks) {
+                    drawCircle(
+                        color = if (!fillTrack) dotMutedColor else if (fraction <= 0.001f) dotActiveColor else tickInactiveColor,
+                        radius = dotRadius,
+                        center = Offset(horizontalPad, centerY),
+                    )
+                    drawCircle(
+                        color = if (!fillTrack) dotMutedColor else if (fraction >= 0.999f) dotActiveColor else tickInactiveColor,
+                        radius = dotRadius,
+                        center = Offset(horizontalPad + usableWidth, centerY),
+                    )
+                }
+
+                if (centerFraction != null && steps <= 0) {
+                    val cx = horizontalPad + usableWidth * centerFraction
+                    drawCircle(
+                        color = if (!fillTrack) dotMutedColor else tickInactiveColor,
+                        radius = dotRadius * 1.15f,
+                        center = Offset(cx, centerY),
                     )
                 }
 
                 // Discrete tick dots if steps > 0
                 if (steps > 0) {
                     val segments = steps + 1
-                    val dotRadius = 2.dp.toPx()
                     for (i in 1 until segments) {
                         val tf = i / segments.toFloat()
                         val tx = horizontalPad + usableWidth * tf
-                        val dotColor = if (tf <= fraction) {
-                            Color.White.copy(alpha = 0.65f)
-                        } else {
-                            tickInactiveColor
+                        val isFilled = when {
+                            !fillTrack -> false
+                            fillFromCenter && centerFraction != null -> {
+                                tf in min(centerFraction, fraction)..max(centerFraction, fraction)
+                            }
+                            else -> tf <= fraction
                         }
+                        val dotColor = if (isFilled) dotActiveColor else tickInactiveColor
                         drawCircle(color = dotColor, radius = dotRadius, center = Offset(tx, centerY))
                     }
                 }

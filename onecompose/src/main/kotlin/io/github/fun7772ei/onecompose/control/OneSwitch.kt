@@ -42,6 +42,7 @@ fun OneSwitch(
     interactionSource: MutableInteractionSource = remember { MutableInteractionSource() },
 ) {
     val dimens = OneTheme.dimens
+    val haptics = OneTheme.haptics
     val pressed by interactionSource.collectIsPressedAsState()
 
     val targetTrackColor = if (checked) checkedTrackColor else uncheckedTrackColor
@@ -69,7 +70,10 @@ fun OneSwitch(
             role = Role.Switch,
             interactionSource = interactionSource,
             indication = null,
-            onValueChange = onCheckedChange,
+            onValueChange = { next ->
+                haptics.toggle(next)
+                onCheckedChange(next)
+            },
         )
     } else {
         Modifier
