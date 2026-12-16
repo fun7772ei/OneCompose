@@ -4,9 +4,9 @@
 
 今後 Android アプリを作るときに「この GitHub URL を使って」と伝えるだけで、One UI 9 の余白・角丸・配色・折りたたみ挙動・押し込み反応を毎回教え直さなくても高品質な UI を組めるように設計しています。
 
-- **`:onecompose`（Android Library）**: 状態管理・永続化・通信・Navigation などの業務ロジックを一切持たない純粋な State-hoisted Compose UI ライブラリ。独自フォント（SamsungOne 等）は同梱せず、`OneFonts` 経由で外から差し替え可能。
-- **`:app`（UI カタログ＆検証アプリ）**: 全コンポーネントの操作デモ、ライト／ダーク／システム切替、Dynamic Color ON/OFF、フォント差し替え、ディスプレイ設定・アラーム選択・ダッシュボード・フローティングドロワー・検索＆チップ・About 画面のフルプレビューを搭載。
-- **`verification/consumer`（独立 Consumer 検証）**: OneCompose のソースコードを参照せず、JitPack 座標の POM＋AAR だけでビルドできることを検証する独立プロジェクト。
+- **`:onecompose`（Android Library / 配布本体）**: 状態管理・永続化・通信・Navigation などの業務ロジックを一切持たない純粋な State-hoisted Compose UI ライブラリ。独自フォント（SamsungOne 等）は同梱せず、`OneFonts` 経由で外から差し替え可能。
+- **`:app`（UI カタログ＆実機パリティ検証アプリ / 非配布）**: `:onecompose` の全コンポーネント操作デモ（ライト／ダーク／システム切替、Dynamic Color ON/OFF、フォント差し替え）および参考画面例を収録しています。なお、`:app` 内の「ディスプレイ設定」「アラーム選択」「ダッシュボード（デバイスケア・Health・Reminder 風）」「About」等の画面は **One UI 9 実機との見た目・挙動比較および API 組み合わせ見本として作ったカタログ専用のモック実装** であり、`:onecompose` ライブラリ本体には含まれず、端末の OS 設定を読み書きする機能も持ちません。
+- **`verification/consumer`（独立 Consumer 検証 / 非配布）**: OneCompose のソースコードを参照せず、JitPack 座標の POM＋AAR だけでビルドできることを検証する独立プロジェクト。
 
 ---
 

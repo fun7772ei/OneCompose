@@ -4,6 +4,17 @@
 
 ---
 
+## 0. AI 向け前提：`:onecompose`（配布ライブラリ）と `:app`（カタログ＆実機比較見本）の区別
+
+このリポジトリを読む際は、以下のモジュール境界を混同しないでください：
+
+- **`onecompose/`（`:onecompose`）が唯一の利用・配布対象ライブラリ**です。提供されるのは汎用・State-hoisted な UI コンポーネント（`OneTheme`, `OneScaffold`, `OneSettingsScreen`, `OneCard`, `OneDialog`, `OneLockWidgetProvider` 等）のみであり、特定の業務ドメイン画面（端末のディスプレイ設定画面など）やビジネスロジックは含まれません。
+- **`app/`（`:app`）は確認用カタログ＆実機パリティ検証アプリ**であり、JitPack からは配布されません。
+  - `DisplaySettingsDemoScreen`（Samsung ディスプレイ設定風の画面）、`SelectionModeDemoScreen`（アラーム風）、`DashboardDemoScreen`（デバイスケア / Reminder / Health / マイファイル / カレンダー風）、`AboutDemoScreen` などは、**Galaxy S25 純正 UI と並べて余白・角丸・挙動を 1dp 単位で検証し、あわせて OneCompose API の実践的な組み合わせ方を示すためのカタログ専用モック（お手本）**です。
+  - 実際のアプリを作るときは、`:app` の文言やOS設定項目をそのままコピーするのではなく、**`:app` を「`OneSettingsGroup` や `OneScaffold` のレイアウト構成例」として参照しつつ、`:onecompose` の部品で対象アプリ固有の UI を組み立ててください**。
+
+---
+
 ## 1. 最重要ルール（必ず守ること）
 
 1. **アプリルートを必ず `OneTheme` で囲む**
