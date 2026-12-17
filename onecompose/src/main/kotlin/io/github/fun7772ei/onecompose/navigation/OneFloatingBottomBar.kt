@@ -65,7 +65,7 @@ data class OneNavItem(
 )
 
 /**
- * Computed geometry for [OneFloatingBottomBar], calibrated to Galaxy S25 One UI 9.0 stock apps:
+ * Computed geometry for [OneFloatingBottomBar], calibrated to One UI 9.0 stock apps:
  * - Icon + Label (default / majority: Gallery, Dialer, Modes & Routines, Health, Galaxy Store):
  *   `56.dp` bar height, `80×48.dp` selected pill (`4.dp` concentric inset), `72.dp` tab pitch
  *   (`64.dp` visual slot + `8.dp` gap), `barWidth = 16.dp + 72.dp * count` (3 tabs = `232.dp`, 4 tabs = `304.dp`).
@@ -453,7 +453,7 @@ internal fun calculateDualActionHalfWidthPx(
 
 /**
  * One UI 9 floating dual-action bottom pill (`Cancel | Save` with center vertical divider,
- * calibrated to Galaxy S25 Clock & Contacts `cancel_and_done_layout`: `52.dp` pill height,
+ * calibrated to One UI 9.0 Clock & Contacts `cancel_and_done_layout`: `52.dp` pill height,
  * `16.dp` divider, `90.dp` minimum button width, and equalized halves so the divider sits at
  * exact horizontal center even for asymmetric labels such as `"キャンセル" | "保存"`).
  */

@@ -64,7 +64,7 @@ data class OneDeviceGaugeItem(
 
 /**
  * One UI 9 open-bottom (`240°` sweep) horseshoe arc gauge with centered icon and label/value caption
- * beneath (measured from Galaxy S25 companion device hero gauges: `50.dp` outer size, `7.5.dp` stroke).
+ * beneath (measured from One UI 9.0 companion device hero gauges: `50.dp` outer size, `7.5.dp` stroke).
  */
 @Composable
 fun OneArcGauge(

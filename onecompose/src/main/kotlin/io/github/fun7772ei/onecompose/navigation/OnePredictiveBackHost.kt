@@ -33,7 +33,7 @@ import kotlinx.coroutines.withContext
 
 /**
  * State-hoisted One UI 9 sub-screen container with real-time finger-tracking Predictive Back
- * and horizontal parallax push/pop transitions (measured from Galaxy S25 Settings).
+ * and horizontal parallax push/pop transitions (measured from One UI 9.0 Settings).
  *
  * Requires zero Navigation library dependencies. Preserves saved UI state (such as scroll position)
  * across push/pop via [rememberSaveableStateHolder].
@@ -140,7 +140,7 @@ fun <T> OnePredictiveBackHost(
         try {
             progressFlow.collect { event ->
                 predictiveGestureProgress = event.progress.coerceIn(0f, 1f)
-                // Match Galaxy S25 One UI 9 predictive back: top screen tracks ~45% width during drag
+                // Match One UI 9.0 predictive back: top screen tracks ~45% width during drag
                 popOffsetProgress.snapTo(predictiveGestureProgress * 0.45f)
             }
             // Committed: finish sliding top screen off right edge smoothly, then pop state

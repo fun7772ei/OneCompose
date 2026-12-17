@@ -85,7 +85,7 @@ internal fun resolveVerticalBandValue(
 /**
  * One UI 9 multi-band vertical step slider array with horizontal reference gridlines,
  * top numeric readouts, bottom axis labels, `3.dp` capsule tracks, and `13.dp` hollow ring thumbs
- * (measured directly from Galaxy S25 companion 9-band equalizer).
+ * (measured directly from One UI 9.0 companion 9-band equalizer).
  *
  * Suitable for audio equalizers, channel mixers, multi-zone level controllers, and tone curves.
  */

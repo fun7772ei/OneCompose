@@ -15,7 +15,7 @@ import org.junit.Test
 
 class OneScrollChromeStateTest {
 
-    private val density = 2.625f // Galaxy S25 420 dpi
+    private val density = 2.625f // One UI 9.0 420 dpi
 
     private fun newState(
         scope: CoroutineScope,

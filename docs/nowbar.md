@@ -1,6 +1,6 @@
 # Samsung One UI 9 Now Bar / Live Notifications 完全仕様＆実装ガイド
 
-このドキュメントは、**Galaxy S25（Android 17 / One UI 9.0）実機解析に基づく Now Bar の全体アーキテクチャ・許可ポリシー・カード出し分け・Android 標準 Live Updates（Promoted Notifications）との互換ブリッジ・開発者オプション挙動**を網羅した技術仕様書です。
+このドキュメントは、**One UI 9.0（Android 17）実機解析に基づく Now Bar の全体アーキテクチャ・許可ポリシー・カード出し分け・Android 標準 Live Updates（Promoted Notifications）との互換ブリッジ・開発者オプション挙動**を網羅した技術仕様書です。
 
 AI コーディングエージェントおよび開発者が、**誤った前提（AOSP 経路との混同、非公開 API の捏造、開発者オプションの過信など）を避けながら**、One UI 9 の Now Bar 仕様を正確に理解し、標準 Android API のみで Live Updates 対応アプリを実装・検証できるよう設計しています。
 

@@ -1,6 +1,6 @@
 # One UI 9 実測デザイントークン仕様書
 
-本仕様は **Galaxy S25（SM-S931Q / Android 17 API 37 / One UI 9.0 `ro.build.version.oneui = 90000`）** にて、物理解像度 `1080 × 2340`・実効密度（Override）`420 dpi`（`2.625 px/dp`、論理 `411.4 × 891.4 dp`）およびフォントスケール補正のうえで 29 本の純正アプリから直接計測した数値に基づいています。
+本仕様は **One UI 9.0（Android 17 API 37 / `ro.build.version.oneui = 90000`）** 準拠の汎用デザインシステムとして、基準密度 `420 dpi`（`2.625 px/dp`）およびフォントスケール補正のうえで 29 本の純正アプリから直接計測した数値に基づいています（特定機種に限定せず、スマートフォン／タブレット／折りたたみ端末を含む汎用レイアウトに対応します）。
 
 ---
 
@@ -81,7 +81,7 @@
 
 ## 4. リアルタイム背景ぼかし (`OneBlurStyle`)
 
-Galaxy S25 実機のピクセル計測・`SurfaceFlinger` ダンプに基づく設定値（Android 12+ `RenderEffect.createBlurEffect` + `GraphicsLayer` 記録）：
+One UI 9.0 実機のピクセル計測・`SurfaceFlinger` ダンプに基づく設定値（Android 12+ `RenderEffect.createBlurEffect` + `GraphicsLayer` 記録）：
 
 | 用途 (`OneBlurStyle`) | ぼかし半径 | Dark ティント不透明度 | Light ティント不透明度 | 実測根拠 |
 | :--- | :--- | :--- | :--- | :--- |

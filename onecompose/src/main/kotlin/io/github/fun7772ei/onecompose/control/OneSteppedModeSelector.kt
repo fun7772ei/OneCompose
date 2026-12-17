@@ -62,7 +62,7 @@ data class OneSteppedModeOption(
 
 /**
  * One UI 9 connected stepped mode selector bar with circular icon nodes joined by a horizontal
- * track and multi-line centered labels beneath each node (measured directly from Galaxy S25
+ * track and multi-line centered labels beneath each node (measured directly from One UI 9.0
  * companion mode switcher: `44.dp` circles, `6.dp` connecting track).
  *
  * Ideal for discrete operating modes (e.g., audio modes, fan speeds, lighting scenes, drive modes).

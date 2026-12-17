@@ -13,7 +13,7 @@ import kotlin.math.roundToInt
  * Samsung One UI lock screen (Complication / Monotone) widget size slots.
  *
  * One UI's lock screen complication picker accepts `tiny` (1x1) and `small` (2x1).
- * Default dimensions reflect real measurements on Galaxy S25 (One UI 9.0, 420 dpi).
+ * Default dimensions reflect real measurements in One UI 9.0 (420 dpi).
  */
 enum class OneLockWidgetSize(
     val defaultWidthDp: Int,
@@ -22,7 +22,7 @@ enum class OneLockWidgetSize(
     val targetCellWidth: Int,
     val targetCellHeight: Int,
 ) {
-    /** 1x1 square complication slot (~61dp x 61dp on Galaxy S25). */
+    /** 1x1 square complication slot (~61dp x 61dp at 420 dpi). */
     Tiny1x1(
         defaultWidthDp = 61,
         defaultHeightDp = 61,
@@ -31,7 +31,7 @@ enum class OneLockWidgetSize(
         targetCellHeight = 1,
     ),
 
-    /** 2x1 wide complication slot (~137dp x 61dp on Galaxy S25). */
+    /** 2x1 wide complication slot (~137dp x 61dp at 420 dpi). */
     Small2x1(
         defaultWidthDp = 137,
         defaultHeightDp = 61,

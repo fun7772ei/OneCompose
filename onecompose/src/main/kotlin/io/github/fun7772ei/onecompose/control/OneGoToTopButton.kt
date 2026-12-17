@@ -30,7 +30,7 @@ import io.github.fun7772ei.onecompose.theme.onePressableScale
 
 /**
  * One UI 9 signature circular Go-To-Top (`^`) floating button measured directly from
- * Galaxy S25 (`com.sec.android.gallery3d`):
+ * One UI 9.0 Gallery (`com.sec.android.gallery3d`):
  * - `40.dp` diameter (`105 px @ 420 dpi`) elevated floating circle
  * - Centered horizontally above the floating bottom navigation bar with an `8.dp` vertical gap
  * - Fades smoothly in place without translating (`fadeIn` / `fadeOut`), hiding simultaneously

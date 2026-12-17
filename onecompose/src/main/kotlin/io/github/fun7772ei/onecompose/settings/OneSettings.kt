@@ -64,7 +64,7 @@ import io.github.fun7772ei.onecompose.theme.OneTheme
  * One UI 9 Settings screen preset built on [OneScaffold].
  *
  * State-hoisted: owns no persistence or navigation. Centers content within [maxContentWidth]
- * on tablets/foldables while preserving Galaxy S25's exact `10.dp` card side margins on phones.
+ * on tablets/foldables while preserving One UI 9.0's exact `10.dp` card side margins on phones.
  */
 @Composable
 fun OneSettingsScreen(

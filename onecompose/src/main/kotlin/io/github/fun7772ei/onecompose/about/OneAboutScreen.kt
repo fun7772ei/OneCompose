@@ -84,7 +84,7 @@ data class OneAboutAction(
 )
 
 /**
- * Authentic One UI 9 About App screen (measured directly from Galaxy S25 Clock About screen).
+ * Authentic One UI 9.0 About App screen (measured directly from One UI 9.0 Clock About screen).
  *
  * Layout:
  * - Top bar with Back icon on the left and optional App Info `(i)` button on the right.

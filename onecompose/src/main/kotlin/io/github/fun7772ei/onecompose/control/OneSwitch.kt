@@ -27,7 +27,7 @@ import io.github.fun7772ei.onecompose.theme.OneTheme
 /**
  * One UI 9 slim pill switch (`34.dp × 20.dp` track, `16.dp` inset white thumb).
  *
- * Measured directly from Galaxy S25 One UI 9.0 Settings (`85×53 px` @ 420 dpi).
+ * Measured directly from One UI 9.0 Settings (`85×53 px` @ 420 dpi).
  * Preserves an accessible touch target when [onCheckedChange] is provided.
  */
 @Composable

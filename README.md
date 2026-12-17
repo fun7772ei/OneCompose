@@ -1,6 +1,6 @@
 # OneCompose
 
-**Galaxy S25（One UI 9.0）の実機計測から組み上げた、State-hoisted 設計の汎用 Jetpack Compose UI ライブラリです。**
+**One UI 9.0 準拠で設計した、State-hoisted 設計の汎用 Jetpack Compose UI ライブラリです。**
 
 今後 Android アプリを作るときに「この GitHub URL を使って」と伝えるだけで、One UI 9 の余白・角丸・配色・折りたたみ挙動・押し込み反応を毎回教え直さなくても高品質な UI を組めるように設計しています。
 
@@ -10,9 +10,9 @@
 
 ---
 
-## デザイン方針（Galaxy S25 / One UI 9.0 実機ベース）
+## デザイン方針（One UI 9.0 準拠・実機ベース）
 
-本ライブラリの色・寸法・角丸・タイポグラフィ・動的挙動は、すべて Galaxy S25（Android 17 / One UI 9.0 / 実効密度 420 dpi）上の 29 本の純正アプリ（設定、デバイスケア、時計、電卓、マイファイル、モードとルーチン、カレンダー、Notes、Reminder、ボイスレコーダー、連絡先、電話、ギャラリー、Samsung Music、Samsung Health、SmartThings、Samsung Find、Galaxy Store、Samsung Members など）をライト／ダーク両モードで実測して決定しています。
+本ライブラリの色・寸法・角丸・タイポグラフィ・動的挙動は、特定の 1 機種専用ではなく汎用的な One UI 9.0 準拠のデザインシステムとして、One UI 9.0（Android 17 / 基準密度 420 dpi）上の 29 本の純正アプリ（設定、デバイスケア、時計、電卓、マイファイル、モードとルーチン、カレンダー、Notes、Reminder、ボイスレコーダー、連絡先、電話、ギャラリー、Samsung Music、Samsung Health、SmartThings、Samsung Find、Galaxy Store、Samsung Members など）をライト／ダーク両モードで実測して決定しています。
 
 - **グループ化角丸カード**: 左右マージン `10.dp`・角丸 `26.dp`・内側水平パディング `18.dp`・`16.dp` インセット区切り線（アイコン付き行は `56.dp` インセット対応）。
 - **折りたたみ大見出し＋フローティングツールバー**: 画面上部約 35% の大見出しエリア＋下端アクション行＋50% 閾値＆フリック速度連動スナップ。スクロール後は One UI 9 固有の `48.dp` 正円フローティング戻るボタン＆アクションピル＋上下エッジグラデーションフェードへ変化。

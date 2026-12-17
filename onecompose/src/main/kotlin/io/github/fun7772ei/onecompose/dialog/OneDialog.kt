@@ -74,7 +74,7 @@ data class OneDialogAction(
 /**
  * One UI 9 signature bottom-anchored AlertDialog.
  *
- * Measured directly from Galaxy S25 One UI 9.0:
+ * Measured directly from One UI 9.0:
  * - Anchored at the bottom of the screen for one-handed reachability (`10.dp` horizontal margin,
  *   `8.dp` bottom margin above navigation bar).
  * - `26.dp` corner radius on [OneColors.surfaceDialog] (`#393939` Dark / `#F5F5F7` Light).

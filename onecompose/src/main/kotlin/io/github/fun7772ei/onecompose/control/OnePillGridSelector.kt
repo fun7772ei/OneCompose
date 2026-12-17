@@ -48,7 +48,7 @@ data class OnePillGridOption(
 )
 
 /**
- * One UI 9 multi-column capsule pill preset selector grid (measured directly from Galaxy S25
+ * One UI 9 multi-column capsule pill preset selector grid (measured directly from One UI 9.0
  * companion equalizer presets: 2 columns, `36.dp` pill height, `18.dp` horizontal gap, `10.dp` vertical gap).
  */
 @Composable

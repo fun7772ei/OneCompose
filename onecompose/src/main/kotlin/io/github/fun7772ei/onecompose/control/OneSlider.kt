@@ -81,7 +81,7 @@ internal fun shouldEmitSliderDetentHaptic(
 /**
  * One UI 9 thick capsule slider (`14.dp` rounded bar track + `19.dp` hollow ring thumb).
  *
- * Measured directly from Galaxy S25 One UI 9.0 Display Brightness slider (`38 px = 14.5 dp`)
+ * Measured directly from One UI 9.0 Display Brightness slider (`38 px = 14.5 dp`)
  * and companion balance slider (`37 px = 14.1 dp`).
  * Supports optional discrete [steps], an optional high-range [warningThreshold], and an optional
  * [centerValue] zero-detent mode with [fillTrack] / [fillFromCenter] / [showEndpointTicks].

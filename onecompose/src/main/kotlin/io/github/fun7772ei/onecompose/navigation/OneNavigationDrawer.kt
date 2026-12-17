@@ -73,7 +73,7 @@ import kotlinx.coroutines.withContext
 
 /**
  * One UI 9 signature **floating** modal navigation drawer
- * (measured directly from Galaxy S25 Calendar & Notes: `300.dp` width, `10.dp` start margin,
+ * (measured directly from One UI 9.0 Calendar & Notes: `300.dp` width, `10.dp` start margin,
  * `26.dp` corner radius on all four corners, real-time backdrop blur, soft shadow, optional
  * top-right settings icon, bottom pill action button, and Predictive Back / swipe-to-close).
  *
@@ -343,7 +343,7 @@ fun OneDrawerItem(
 
 /**
  * Signature One UI 9 subtle dotted section separator inside [OneNavigationDrawer]
- * (measured directly from Galaxy S25 Calendar drawer).
+ * (measured directly from One UI 9.0 Calendar drawer).
  */
 @Composable
 fun OneDrawerDottedDivider(

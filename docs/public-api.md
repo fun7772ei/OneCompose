@@ -101,7 +101,7 @@ fun OneScaffold(
 - `expandable = false`: 設定サブ画面のようなコンパクトヘッダー（`subtitle` を渡すと 2 行コンパクトヘッダー表示）。
 - `OneTopBarStyle.FloatingOnScroll`（デフォルト）: スクロール開始後に戻るボタンが `48.dp` 正円フローティングボタン、アクション群が `48.dp` カプセルピルへ変化し、上下エッジにグラデーションフェードがかかります。
 - `OneTopBarStyle.Pinned`: 折りたたみ後もコンパクトタイトルバーを固定表示します。
-- `OneBottomBarBehavior.HideOnFastDownScroll`（デフォルト・Galaxy S25 純正ギャラリー実測準拠）: ゆっくり下スクロール時は下部タブバーを残し、速い下スワイプ／フリック時（下フリック `≥450 dp/s` または高速下ドラッグ `≥850 dp/s`）のみその場でフェードアウト、上スクロールおよびスクロール停止（自然停止／タッチ停止後の指離し）で即座にフェードイン復帰します。常時表示にしたい場合は `OneBottomBarBehavior.AlwaysVisible` を指定します。
+- `OneBottomBarBehavior.HideOnFastDownScroll`（デフォルト・One UI 9.0 純正ギャラリー実測準拠）: ゆっくり下スクロール時は下部タブバーを残し、速い下スワイプ／フリック時（下フリック `≥450 dp/s` または高速下ドラッグ `≥850 dp/s`）のみその場でフェードアウト、上スクロールおよびスクロール停止（自然停止／タッチ停止後の指離し）で即座にフェードイン復帰します。常時表示にしたい場合は `OneBottomBarBehavior.AlwaysVisible` を指定します。
 - `hideTopBarOnFastDownScroll = true`: ギャラリー型コンテンツ画面向けに、高速下スクロール時に上部フローティングツールバーも下部バーと同時にフェードアウトさせます。
 - `onGoToTop`: 指定すると `OneGoToTopButton`（`40.dp` 正円・`^` アイコン）を下部タブバーの真上 `8.dp`・水平中央へ自動配置します（約 `150.dp` 下スクロールで出現、タブバー非表示中は同時フェードアウト、停止後約 `1.5 秒` で自動消滅）。
 
@@ -109,7 +109,7 @@ fun OneScaffold(
 
 `OneScaffold` の高速下スクロール非表示・停止時即復帰・`^` ボタン自動表示／消滅を制御する State-hoisted 状態ホルダ。速度・距離・自動消滅タイマーの各閾値は引数で調整可能です。
 
-- **`OneScaffold` 経由**: `bottomBar` スロットに配置したすべての下部フローティングバー（`OneFloatingBottomBar`, `OneFloatingSearchPill`, `OneSearchBar`, `OneFloatingActionBar`, `OneFloatingDualActionBar`）へ自動で適用され、実高さ計測により `^` ボタンも常にバー上端 `8.dp` 上へ自動整列します（Galaxy S25 のギャラリータブバーおよび本体設定検索ピルの両実測と同一挙動）。
+- **`OneScaffold` 経由**: `bottomBar` スロットに配置したすべての下部フローティングバー（`OneFloatingBottomBar`, `OneFloatingSearchPill`, `OneSearchBar`, `OneFloatingActionBar`, `OneFloatingDualActionBar`）へ自動で適用され、実高さ計測により `^` ボタンも常にバー上端 `8.dp` 上へ自動整列します（One UI 9.0 のギャラリータブバーおよび本体設定検索ピルの両実測と同一挙動）。
 - **`OneScaffold` 外での単体利用**: ルートコンテナに `Modifier.oneObserveScrollChrome(scrollChromeState)` を付け、各下部バーの `scrollChromeState` 引数へ渡す（または `OneScrollChromeVisibility(scrollChromeState) { ... }` で包む）だけで同じ挙動を 1 行で適用できます。
 
 ---

@@ -28,7 +28,7 @@ object OneMotion {
     const val DurationMediumMs: Int = 250
     const val DurationLongMs: Int = 350
 
-    // Galaxy S25 One UI 9.0 (120fps frame-measured) transition timings
+    // One UI 9.0 (120fps frame-measured) transition timings
     const val SubScreenPushMs: Int = 350
     const val SubScreenPopMs: Int = 320
     const val SubScreenParallaxFraction: Float = 0.28f

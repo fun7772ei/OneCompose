@@ -47,7 +47,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 /**
  * Calibration parameters for One UI 9 real-time frosted backdrop blur.
  *
- * Calibrated from Galaxy S25 (`SM-S931Q`, One UI 9.0) pixel sampling and `SurfaceFlinger` dumps:
+ * Calibrated from One UI 9.0 pixel sampling and `SurfaceFlinger` dumps:
  * - Floating chrome (bottom bar, floating back circle, action pills, search pill): ~`26.dp` blur radius,
  *   ~`0.82f` dark / `0.85f` light tint alpha so underlying colors & text softly bleed through.
  * - Popup menus & bottom dialogs: ~`32.dp` blur radius, ~`0.86f` dark / `0.88f` light tint alpha.

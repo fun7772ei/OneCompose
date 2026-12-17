@@ -8,7 +8,7 @@ AI エージェントや開発者にこのガイドと OneCompose の導入座�
 
 ## 0. 動作原理（なぜサードパーティアプリでも動作するのか）
 
-Samsung One UI のロック画面（`com.android.systemui` / `com.samsung.android.app.aodservice` / `com.samsung.android.app.dressroom`）に表示される Complication ウィジェットは、システムアプリ限定のホワイトリスト制ではなく、**OS の `AppWidgetServiceImpl` と `aodservice` が以下の条件を満たす `AppWidgetProvider` を自動認識する仕組み**になっています（Galaxy S25 / Android 17 / One UI 9.0 実機検証済み）。
+Samsung One UI のロック画面（`com.android.systemui` / `com.samsung.android.app.aodservice` / `com.samsung.android.app.dressroom`）に表示される Complication ウィジェットは、システムアプリ限定のホワイトリスト制ではなく、**OS の `AppWidgetServiceImpl` と `aodservice` が以下の条件を満たす `AppWidgetProvider` を自動認識する仕組み**になっています（One UI 9.0 / Android 17 実機検証済み）。
 
 1. `<receiver>` に **`<meta-data android:name="samsung.appwidget.monotone.info" ... />`** が定義されており、参照先 XML のルート要素名が厳密に **`<samsung-appwidget-info>`** であること。
 2. **`widgetCategory`** に **`0x2000`（`8192` = complication）** が設定されること。
@@ -287,7 +287,7 @@ One UI の `ComplicationWidgetHostView` は、ロック画面の時計色・壁�
    - `OneLockWidgetCanvas.renderMonotoneBitmap(context, sizeDp) { w, h -> ... }` を使うと、高解像度 `ARGB_8888`・透過背景・dp 座標スケーリング済み `Canvas` 上にそのまま描画できます。
 3. **フォント**: XML では `android:fontFamily="sec"`、Canvas では `Typeface.create("sec", ...)` を指定すると Samsung One UI のシステムフォントに揃います（他機種でも安全にフォールバック）。
 4. **リアルタイムカウントダウン**: `OneLockWidgetTemplates.squareMetric(..., countdownBaseElapsedRealtimeMs = SystemClock.elapsedRealtime() + remainingMs)` を使うと、アプリを起こさずに `Chronometer` でリアルタイムカウントダウン表示ができます。
-5. **実測サイズの目安（Galaxy S25 / 420 dpi）**: 1×1 は約 `61dp × 61dp`、2×1 は約 `137dp × 61dp` です。文字サイズは `7.5sp〜16sp`、外側余白は `5dp〜10dp` 程度に収めると切れずに美しく見えます。
+5. **実測サイズの目安（420 dpi 基準）**: 1×1 は約 `61dp × 61dp`、2×1 は約 `137dp × 61dp` です。文字サイズは `7.5sp〜16sp`、外側余白は `5dp〜10dp` 程度に収めると切れずに美しく見えます。
 
 ---
 
@@ -308,7 +308,7 @@ Galaxy 実機へインストール後、`adb` で OS 側の認識状態を即座
 adb shell dumpsys appwidget
 ```
 
-自分のパッケージ名付近に次の 2 点が出ていれば OS 認識は成功です（OneCompose カタログの Galaxy S25 実測出力例）：
+自分のパッケージ名付近に次の 2 点が出ていれば OS 認識は成功です（OneCompose カタログの実機出力例）：
 
 ```text
 provider ProviderId{..., cmp:ComponentInfo{io.github.fun7772ei.onecompose.catalog/...CatalogLockSquareWidgetProvider}, ...}

@@ -17,7 +17,7 @@ import kotlin.math.roundToInt
  * Navigation Compose `NavHost` (`enterTransition`, `exitTransition`, `popEnterTransition`,
  * `popExitTransition`).
  *
- * Timings and parallax ratios are measured directly from Galaxy S25 (One UI 9.0 @ 120fps):
+ * Timings and parallax ratios are measured directly from One UI 9.0 (120fps):
  * - Sub-screen push: incoming `100% -> 0%`, outgoing `0% -> -28%` parallax (`350ms`, [OneMotion.EaseOut])
  * - Sub-screen pop / Predictive Back: incoming `-28% -> 0%`, outgoing `0% -> 100%` (`320ms`, [OneMotion.EaseOut])
  */

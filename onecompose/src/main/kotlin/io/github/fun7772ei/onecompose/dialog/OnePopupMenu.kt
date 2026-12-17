@@ -56,7 +56,7 @@ import io.github.fun7772ei.onecompose.theme.OneTheme
  * One UI 9 elevated popup / overflow menu (`26.dp` corner radius, real-time backdrop blur,
  * borderless floating shadow, and anchor-pivoted expand/collapse animation).
  *
- * Measured directly from Galaxy S25 One UI 9.0 Clock overflow and dropdown menus.
+ * Measured directly from One UI 9.0 Clock overflow and dropdown menus.
  */
 @Composable
 fun OnePopupMenu(

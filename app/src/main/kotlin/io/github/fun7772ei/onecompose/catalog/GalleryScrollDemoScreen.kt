@@ -66,7 +66,7 @@ private data class GalleryMonthSection(
 )
 
 /**
- * Mirrors Galaxy S25 One UI 9 Gallery (`com.sec.android.gallery3d`) scroll-reactive chrome:
+ * Mirrors One UI 9.0 Gallery (`com.sec.android.gallery3d`) scroll-reactive chrome:
  * - Slow downward scroll keeps the 4-tab floating bottom bar visible
  * - Fast downward swipe / flick fades out bottom bar, Go-To-Top (`^`) button, and top action pill
  * - Upward scroll / fling never hides the bar and immediately reveals it

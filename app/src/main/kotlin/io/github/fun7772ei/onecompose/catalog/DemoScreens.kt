@@ -103,7 +103,7 @@ import io.github.fun7772ei.onecompose.theme.OneMotion
 import io.github.fun7772ei.onecompose.theme.OneTheme
 
 /**
- * Mirrors Galaxy S25 One UI 9 Display Settings so we can inspect pixel-level visual parity
+ * Mirrors One UI 9.0 Display Settings so we can inspect pixel-level visual parity
  * directly side-by-side on real hardware.
  */
 @Composable
@@ -826,7 +826,7 @@ fun SearchAndTabsDemoScreen(
 }
 
 /**
- * Mirrors Galaxy S25 One UI 9 Clock About screen, with interactive state switcher to test
+ * Mirrors One UI 9.0 Clock About screen, with interactive state switcher to test
  * Checking (4-dot loader), UpToDate, and UpdateAvailable states.
  */
 @Composable

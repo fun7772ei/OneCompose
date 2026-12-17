@@ -5,7 +5,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 /**
- * Dimensional tokens measured directly from Galaxy S25 (One UI 9.0, 420 dpi effective density).
+ * Dimensional tokens measured directly from One UI 9.0 (420 dpi effective density).
  */
 @Immutable
 data class OneDimens(
@@ -68,7 +68,7 @@ data class OneDimens(
     val buttonSmallHeight: Dp = 36.dp,
     val searchBarHeight: Dp = 52.dp,
 
-    // Companion / Device Manager controls (measured from Galaxy S25 companion UI at 420 dpi)
+    // Companion / Device Manager controls (measured from One UI 9.0 companion UI at 420 dpi)
     val deviceHeroGaugeSize: Dp = 50.dp,
     val deviceHeroGaugeStrokeWidth: Dp = 7.5.dp,
     val steppedModeCircleSize: Dp = 44.dp,

@@ -10,7 +10,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.platform.LocalView
 
 /**
- * Semantic haptic feedback dispatcher calibrated from Galaxy S25 (One UI 9.0) `vibrator_manager` logs.
+ * Semantic haptic feedback dispatcher calibrated from One UI 9.0 `vibrator_manager` logs.
  *
  * Uses only public Android [HapticFeedbackConstants] (API 34+ primitives with clean API 31–33 fallbacks)
  * and zero proprietary Samsung APIs. Respects [OneTheme.hapticsEnabled] and the system haptic setting.

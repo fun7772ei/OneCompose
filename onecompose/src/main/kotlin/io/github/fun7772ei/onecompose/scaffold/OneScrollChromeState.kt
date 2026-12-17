@@ -36,7 +36,7 @@ enum class OneBottomBarBehavior {
     AlwaysVisible,
 
     /**
-     * Authentic One UI 9 Gallery (`com.sec.android.gallery3d`) behavior measured on Galaxy S25:
+     * Authentic One UI 9.0 Gallery (`com.sec.android.gallery3d`) scroll behavior:
      * - Slow downward scrolling keeps the floating bottom bar visible.
      * - Fast downward swipe/drag or fast downward fling fades the bottom bar (and Go-To-Top `^`)
      *   out in place.
@@ -52,7 +52,7 @@ enum class OneBottomBarBehavior {
  * the Go-To-Top (`^`) button lifecycle (show after scrolling down, hide alongside the bottom bar,
  * and auto-fade after idle timeout).
  *
- * All thresholds are calibrated directly from Galaxy S25 (One UI 9.0, 420 dpi) frame analysis of
+ * All thresholds are calibrated directly from One UI 9.0 (420 dpi) frame analysis of
  * `com.sec.android.gallery3d`.
  */
 @Stable
@@ -395,7 +395,7 @@ class OneScrollChromeState internal constructor(
 }
 
 /**
- * Creates and remembers a [OneScrollChromeState] calibrated to Galaxy S25 One UI 9 scroll behavior.
+ * Creates and remembers a [OneScrollChromeState] calibrated to One UI 9.0 scroll behavior.
  */
 @Composable
 fun rememberOneScrollChromeState(
@@ -448,7 +448,7 @@ fun Modifier.oneObserveScrollChrome(state: OneScrollChromeState): Modifier = thi
     .nestedScroll(state.nestedScrollConnection)
 
 /**
- * In-place fade container synchronized with [OneScrollChromeState], matching Galaxy S25 One UI 9's
+ * In-place fade container synchronized with [OneScrollChromeState], matching One UI 9.0's
  * `SeslFloatingBottomLayout` behavior measured across both Gallery (floating tab bar) and
  * Settings (floating search pill):
  * - Fades out in place (`140 ms`, no slide) on fast downward scroll/flick
